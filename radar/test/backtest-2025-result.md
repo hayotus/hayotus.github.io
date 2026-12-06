@@ -69,7 +69,7 @@ baholash kerak.
 
 ## Xatodan xulosa (2026/2027 uchun)
 
-- 20 rounddan 13 tasi ortiqcha bashorat qildi — kichik tizimli ortiqcha bias bor.
+- 20 rounddan 12 tasi ortiqcha bashorat qildi — kichik tizimli ortiqcha bias bor.
 - Eng yomon round — Thanksgiving (33.8% ortiqcha): bayram kunlari alohida yondashuv kerak.
 - Eng aniq — 31-dekabr Times Sq (0.0%) va SoHo 21-sentabr (0.9%).
 - Umumiy jami (±1%) va katta zonalar ishonchli; bitta zona-soat ±12% atrofida.

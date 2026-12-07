@@ -1,21 +1,7 @@
 {
-  "updated": "2026-11-30",
+  "updated": "2026-12-07",
   "source": "CruiseMapper + official schedule",
   "cruise1": [
-    {
-      "d": "2026-12-04",
-      "ship": "Europa",
-      "arr": "07:00",
-      "dep": "",
-      "cabins": 204
-    },
-    {
-      "d": "2026-12-05",
-      "ship": "Europa",
-      "arr": "",
-      "dep": "22:00",
-      "cabins": 204
-    },
     {
       "d": "2026-12-09",
       "ship": "Costa Deliziosa",
@@ -53,6 +39,27 @@
     },
     {
       "d": "2027-01-24",
+      "ship": "Norwegian Bliss",
+      "arr": "07:00",
+      "dep": "16:00",
+      "cabins": 2069
+    },
+    {
+      "d": "2027-02-01",
+      "ship": "Norwegian Bliss",
+      "arr": "07:00",
+      "dep": "16:00",
+      "cabins": 2069
+    },
+    {
+      "d": "2027-02-13",
+      "ship": "Norwegian Bliss",
+      "arr": "07:00",
+      "dep": "16:00",
+      "cabins": 2069
+    },
+    {
+      "d": "2027-02-21",
       "ship": "Norwegian Bliss",
       "arr": "07:00",
       "dep": "16:00",

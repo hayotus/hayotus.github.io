@@ -1,9 +1,9 @@
-// NYC Airport Radar — service worker (v4.87)
+// NYC Airport Radar — service worker (v4.88)
 // Sayt qobig'ini keshlaydi: ilova tez ochiladi, oflayn ham qobiq ko'rinadi.
 // Jonli ma'lumotlar (TomTom, AirLabs) har doim tarmoqdan olinadi.
-const CACHE = 'nyc-radar-v4.87';
-const TILE_CACHE = 'nyc-radar-tiles-v4.87';
-const CORE = ['./', 'index.html', 'manifest.json', 'icon.svg', 'icon-180.png', 'icon-512.png', 'icon-192.png', 'icon-512-maskable.png', 'offline.html', 'vendor/leaflet.css', 'vendor/leaflet.js', 'zones.json', 'zones-all.json', 'reports-2025.json', 'mosques.json', 'food.json']; // v4.87: zone-filter.json (1.77 MB) CORE dan chiqarildi — kerak bo'lganda yuklanadi
+const CACHE = 'nyc-radar-v4.88';
+const TILE_CACHE = 'nyc-radar-tiles-v4.88';
+const CORE = ['./', 'index.html', 'manifest.json', 'icon.svg', 'icon-180.png', 'icon-512.png', 'icon-192.png', 'icon-512-maskable.png', 'offline.html', 'vendor/leaflet.css', 'vendor/leaflet.js', 'zones.json', 'zones-all.json', 'reports-2025.json', 'mosques.json', 'food.json', 'vehicles.json']; // v4.88: zone-filter.json (1.77 MB) CORE dan chiqarildi — kerak bo'lganda yuklanadi
 const TILE_ORIGINS = ['server.arcgisonline.com', 'api.tomtom.com'];
 const TILE_MAX = 200; // keshlanadigan plitkalar soni chegarasi
 

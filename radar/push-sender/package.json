@@ -1,0 +1,1 @@
+{"dependencies":{"firebase-admin":"^13.0.0"},"name":"tlc-radar-push-sender","private":true,"scripts":{"start":"node send-alerts.mjs","test":"node test-send-alerts.mjs"},"type":"module"}

@@ -100,7 +100,7 @@ async function main() {
   const { mm, dd, hour } = nyNow();
   const dk = `${mm}-${dd}`;
   const [daily, zonesAll, reports] = await Promise.all([
-    fetchJson(`daily-2025-${mm}.json`),       // ilova ham 2025 daily ishlatadi (vaqtYearKey)
+    fetchJson(`daily-2026-${mm}.json`),       // ilova ham 2025 daily ishlatadi (vaqtYearKey)
     fetchJson('zones-all.json'),
     fetchJson('reports-2025.json')
   ]);

@@ -1,0 +1,29 @@
+name: TLC Radar push alerts
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (log only, no push)'
+        type: boolean
+        default: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install sender deps
+        working-directory: radar/push-sender
+        run: npm install --no-audit --no-fund
+      - name: Send alerts
+        working-directory: radar/push-sender
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+        run: node send-alerts.mjs

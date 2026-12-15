@@ -1,21 +1,7 @@
 {
-  "updated": "2026-12-07",
+  "updated": "2026-12-15",
   "source": "CruiseMapper + official schedule",
   "cruise1": [
-    {
-      "d": "2026-12-09",
-      "ship": "Costa Deliziosa",
-      "arr": "08:00",
-      "dep": "10 Dec, 18:00",
-      "cabins": 1130
-    },
-    {
-      "d": "2026-12-11",
-      "ship": "Norwegian Bliss",
-      "arr": "07:00",
-      "dep": "16:00",
-      "cabins": 2069
-    },
     {
       "d": "2026-12-23",
       "ship": "Norwegian Bliss",

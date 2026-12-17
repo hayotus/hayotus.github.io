@@ -1,8 +1,8 @@
-// NYC Airport Radar — service worker (v5.85)
+// NYC Airport Radar — service worker (v5.86)
 // Sayt qobig'ini keshlaydi: ilova tez ochiladi, oflayn ham qobiq ko'rinadi.
 // Jonli ma'lumotlar (TomTom, AirLabs) har doim tarmoqdan olinadi.
-const CACHE = 'nyc-radar-v5.85';
-const TILE_CACHE = 'nyc-radar-tiles-v5.85';
+const CACHE = 'nyc-radar-v5.86';
+const TILE_CACHE = 'nyc-radar-tiles-v5.86';
 const CORE = ['./', 'index.html', 'manifest.json', 'icon.svg', 'icon-180.png', 'icon-512.png', 'icon-192.png', 'icon-512-maskable.png', 'offline.html', 'vendor/leaflet.css', 'vendor/leaflet.js', 'zones.json', 'zones-all.json', 'reports-2025.json', 'mosques.json', 'food.json', 'vehicles.json']; // v5.61: zone-filter.json (1.77 MB) CORE dan chiqarildi — kerak bo'lganda yuklanadi
 const TILE_ORIGINS = ['server.arcgisonline.com', 'api.tomtom.com'];
 const TILE_MAX = 200; // keshlanadigan plitkalar soni chegarasi

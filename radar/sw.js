@@ -1,8 +1,9 @@
-// NYC Airport Radar — service worker (v6.12)
+// NYC Airport Radar — service worker (v6.13)
 // Sayt qobig'ini keshlaydi: ilova tez ochiladi, oflayn ham qobiq ko'rinadi.
 // Jonli ma'lumotlar (TomTom, AirLabs) har doim tarmoqdan olinadi.
-const CACHE = 'nyc-radar-v6.12';
-const TILE_CACHE = 'nyc-radar-tiles-v6.12';
+const CACHE = 'nyc-radar-v6.13';
+const TILE_CACHE = 'nyc-radar-tiles-v6.13';
+const DATA_CACHE = 'nyc-radar-data-v1'; // v6.13: katta data JSON lar versiyalar orasida saqlanadi (Trips tez ochiladi)
 const CORE = ['./', 'index.html', 'manifest.json', 'icon.svg', 'icon-180.png', 'icon-512.png', 'icon-192.png', 'icon-512-maskable.png', 'offline.html', 'vendor/leaflet.css', 'vendor/leaflet.js', 'zones.json', 'zones-all.json', 'reports-2025.json', 'mosques.json', 'food.json', 'vehicles.json']; // v5.61: zone-filter.json (1.77 MB) CORE dan chiqarildi — kerak bo'lganda yuklanadi
 const TILE_ORIGINS = ['server.arcgisonline.com', 'api.tomtom.com'];
 const TILE_MAX = 200; // keshlanadigan plitkalar soni chegarasi
@@ -19,7 +20,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== TILE_CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== TILE_CACHE && k !== DATA_CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -79,13 +80,17 @@ self.addEventListener('fetch', e => {
   }
 
   // Statik fayllar: keshdan tez, orqa fonda yangilanadi.
+  // v6.13: katta data JSON lar DATA_CACHE da — yangi versiya chiqsa ham o'chmaydi,
+  // Trips/Airport fayllari qayta yuklanmaydi (orqa fonda baribir yangilanadi).
+  const isData = /\/(trips-|airport-|zones|zone-dest|simul|h7|reports-|daily-|longtrips|vehicles|mosques|food|hotels)/.test(url.pathname) && url.pathname.endsWith('.json');
+  const cacheName = isData ? DATA_CACHE : CACHE;
   e.respondWith(
-    caches.match(e.request).then(hit => {
+    caches.open(cacheName).then(cache => cache.match(e.request, { ignoreSearch: isData })).then(hit => {
       const net = fetch(e.request)
         .then(r => {
           if (r.ok) {
             const c = r.clone();
-            caches.open(CACHE).then(cache => cache.put(e.request, c).catch(() => {}));
+            caches.open(cacheName).then(cache => cache.put(isData ? url.origin + url.pathname : e.request, c).catch(() => {}));
           }
           return r;
         })

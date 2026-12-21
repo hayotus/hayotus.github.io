@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Driving School Simulator — DSS</title>
+<meta name="description" content="DSS — yo'l, mashina, belgi va odamlarni qo'yib simulyatsiya ishlatish, qoidabuzarlik, ticket va point hisoblash.">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#0f172a;color:#e2e8f0}
+  header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;background:linear-gradient(90deg,#0b2a5b,#1450a0);color:#fff;position:sticky;top:0;z-index:30}
+  header .logo{font-size:26px}
+  header h1{font-size:18px;margin:0;line-height:1.15}
+  header h1 small{display:block;font-size:11px;font-weight:500;opacity:.85}
+  header .spacer{flex:1}
+  .hbtn{border:0;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:700;cursor:pointer;background:#fff;color:#0b2a5b}
+  .hbtn.primary{background:#22c55e;color:#06280f}
+  .hbtn.warn{background:#f59e0b;color:#2b1a00}
+  .hbtn:active{transform:scale(.97)}
+  #layout{display:flex;align-items:stretch;min-height:calc(100vh - 58px)}
+  /* Chap panel */
+  #left{width:218px;flex:0 0 218px;background:#111c33;border-right:1px solid #24365c;display:flex;flex-direction:column}
+  #cats{display:flex;flex-direction:column;gap:6px;padding:10px}
+  .cat{border:1px solid #2b4470;background:#16263f;color:#dbeafe;border-radius:10px;padding:11px 12px;font-size:15px;font-weight:700;text-align:left;cursor:pointer}
+  .cat.active{background:#2563eb;border-color:#2563eb;color:#fff}
+  #paletteTitle{padding:2px 12px 6px;font-size:12px;color:#93b4dd;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+  #palette{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 10px 12px;overflow-y:auto}
+  .item{border:1px solid #2b4470;background:#1a2c4a;color:#e2e8f0;border-radius:10px;padding:9px 4px;font-size:12px;font-weight:600;cursor:pointer;text-align:center;line-height:1.25}
+  .item .ic{display:block;font-size:24px;margin-bottom:3px}
+  .item.active{background:#f59e0b;color:#231600;border-color:#f59e0b}
+  .item:active{transform:scale(.96)}
+  #hint{padding:8px 12px;font-size:12px;color:#93b4dd;border-top:1px solid #24365c;line-height:1.45}
+  /* Markaz */
+  #center{flex:1;min-width:0;padding:10px;display:flex;flex-direction:column;gap:8px;background:#0b1220}
+  #toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .tbtn{border:1px solid #2b4470;background:#16263f;color:#dbeafe;border-radius:9px;padding:8px 11px;font-size:13px;font-weight:700;cursor:pointer}
+  .tbtn.on{background:#2563eb;color:#fff;border-color:#2563eb}
+  .tbtn.danger{background:#3b1620;color:#fda4af;border-color:#7f1d2d}
+  #toolbar label{font-size:13px;color:#a9c3e6;display:flex;gap:5px;align-items:center}
+  #toolbar select{background:#16263f;color:#fff;border:1px solid #2b4470;border-radius:8px;padding:7px}
+  #stageWrap{position:relative}
+  canvas{width:100%;height:auto;display:block;border-radius:12px;background:#79a85b;touch-action:none;box-shadow:0 4px 18px rgba(0,0,0,.45)}
+  #selPanel{display:none;gap:8px;flex-wrap:wrap;align-items:center;background:#16263f;border:1px solid #2b4470;border-radius:10px;padding:8px 10px;font-size:13px}
+  #selPanel b{color:#fff}
+  #selPanel input[type=range]{width:120px}
+  #drivePad{display:none;position:absolute;right:10px;bottom:10px;gap:8px;z-index:5}
+  #drivePad button{width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(15,23,42,.72);color:#fff;font-size:13px;font-weight:800;cursor:pointer;touch-action:none}
+  #drivePad button.gas{background:rgba(22,163,74,.8)}
+  #drivePad button.brake{background:rgba(220,38,38,.8)}
+  /* O'ng panel */
+  #right{width:290px;flex:0 0 290px;background:#111c33;border-left:1px solid #24365c;padding:12px;overflow-y:auto}
+  #right h2{margin:0 0 10px;font-size:16px;color:#fff}
+  .cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+  .card{background:#1a2c4a;border:1px solid #2b4470;border-radius:10px;padding:9px 4px;text-align:center}
+  .card .v{font-size:20px;font-weight:800;color:#fff}
+  .card .k{font-size:11px;color:#93b4dd;font-weight:700}
+  .card.ticket .v{color:#fbbf24}.card.point .v{color:#f87171}
+  #grade{background:#16263f;border:1px solid #2b4470;border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.5;margin-bottom:10px}
+  #violList{display:flex;flex-direction:column;gap:8px}
+  .viol{background:#2a1620;border:1px solid #7f1d2d;border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.45}
+  .viol b{color:#fecdd3}
+  .viol .meta{color:#fda4af;font-weight:700}
+  .viol .why{color:#cbd5e1;font-size:12px}
+  #emptyViol{color:#93b4dd;font-size:13px;line-height:1.5}
+  .note{font-size:11px;color:#7d97bd;line-height:1.5;margin-top:12px}
+  @media (max-width:900px){
+    #layout{flex-direction:column}
+    #left{width:auto;flex:none;border-right:0;border-bottom:1px solid #24365c}
+    #cats{flex-direction:row;overflow-x:auto;padding:8px}
+    .cat{white-space:nowrap;padding:9px 12px}
+    #palette{display:flex;overflow-x:auto;padding:0 8px 10px}
+    .item{min-width:82px}
+    #hint{display:none}
+    #right{width:auto;flex:none;border-left:0;border-top:1px solid #24365c}
+    header h1{font-size:15px}
+    .hbtn{padding:9px 11px;font-size:13px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🚦</div>
+  <h1>Driving School Simulator<small>DSS · v0.1 · qoidabuzarlik · ticket · point</small></h1>
+  <div class="spacer"></div>
+  <button class="hbtn primary" id="btnSim">▶ Simulyatsiya</button>
+  <button class="hbtn warn" id="btnResetReport">↺ Hisobotni tozalash</button>
+</header>
+
+<div id="layout">
+  <!-- CHAP: kategoriyalar -->
+  <aside id="left">
+    <nav id="cats"></nav>
+    <div id="paletteTitle"></div>
+    <div id="palette"></div>
+    <div id="hint">
+      <b>Qanday ishlatiladi:</b><br>
+      1. Kategoriyani tanlang.<br>
+      2. Narsani bosing, keyin maydonni bosing — qo'yiladi.<br>
+      3. Qo'yilgan narsani sudrab joyini o'zgartiring.<br>
+      4. <b>▶ Simulyatsiya</b> ni bosing.<br>
+      ⭐ — o'quvchi mashinasi. Ticket va point shunga hisoblanadi.<br>Belgi (STOP, svetofor) yo'nalishi mashina yo'nalishi bilan bir xil bo'lsin — tanlab ⟲⟳ bilan buriladi.
+    </div>
+  </aside>
+
+  <!-- MARKAZ: maydon -->
+  <main id="center">
+    <div id="toolbar">
+      <button class="tbtn" id="btnManual">🕹 Qo'lda haydash</button>
+      <button class="tbtn on" id="btnOnlyStudent">⭐ Faqat o'quvchi</button>
+      <button class="tbtn" id="btnObey">✅ O'quvchi qoidaga amal qilsin</button>
+      <button class="tbtn on" id="btnSound">🔔 Ovoz</button>
+      <label>Standart limit
+        <select id="selLimit"><option>20</option><option selected>25</option><option>30</option><option>40</option></select> mph
+      </label>
+      <span id="clock" style="font-weight:800;color:#fff">00:00</span>
+      <span id="speedo" style="font-weight:800;color:#fbbf24">⭐ 0 mph</span>
+      <span style="flex:1"></span>
+      <button class="tbtn danger" id="btnClear">🗑 Maydonni tozalash</button>
+    </div>
+    <div id="stageWrap">
+      <canvas id="cv" width="1200" height="800"></canvas>
+      <div id="drivePad">
+        <button id="padLeft">◀</button>
+        <button id="padRight">▶</button>
+        <button id="padBrake" class="brake">BRAKE</button>
+        <button id="padGas" class="gas">GAS</button>
+      </div>
+    </div>
+    <div id="selPanel"></div>
+  </main>
+
+  <!-- O'NG: hisobot -->
+  <aside id="right">
+    <h2>🧾 Hisobot</h2>
+    <div class="cards">
+      <div class="card ticket"><div class="v" id="sumTicket">$0</div><div class="k">TICKET JAMI</div></div>
+      <div class="card point"><div class="v" id="sumPoint">0</div><div class="k">POINT</div></div>
+      <div class="card"><div class="v" id="sumCount">0</div><div class="k">QOIDABUZARLIK</div></div>
+    </div>
+    <div id="grade">Simulyatsiyani ishga tushiring.</div>
+    <div id="violList"><div id="emptyViol">Hali qoidabuzarlik yo'q. Yo'l, mashina, belgi va odamlarni qo'yib, ▶ Simulyatsiyani bosing.</div></div>
+    <button class="tbtn" id="btnCopy" style="margin-top:12px;width:100%">📋 Hisobotni nusxalash</button>
+    <div class="note">Ticket summalari va pointlar — New York qoidalariga yaqin <b>taxminiy</b> o'quv qiymatlari. Haqiqiy ticket sud va vaziyatga qarab o'zgaradi. NY da 18 oy ichida 11 point — litsenziya to'xtatilishi mumkin.</div>
+  </aside>
+</div>
+
+<script>
+"use strict";
+/* ================= DSS v0.1 ================= */
+const W=1200,H=800;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+(function fitDPR(){const d=Math.min(2,window.devicePixelRatio||1);cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);})();
+
+const CATS=[
+  {id:'transport',name:'🚗 Transport'},
+  {id:'roads',name:"🛣 Yo'llar"},
+  {id:'signs',name:'🚦 Transport belgilari'},
+  {id:'people',name:'🚶 Odamlar'},
+  {id:'env',name:'🏙 Muhit'},
+  {id:'scenes',name:'🎬 Tayyor sahnalar'},
+];
+/* kind: car | person | road | sign | env */
+const DEFS={
+  car:      {cat:'transport',kind:'car',name:'Yengil mashina',icon:'🚗',w:56,h:28,speed:20,color:'#2563eb'},
+  taxi:     {cat:'transport',kind:'car',name:'Taxi',icon:'🚕',w:56,h:28,speed:22,color:'#facc15'},
+  suv:      {cat:'transport',kind:'car',name:'SUV',icon:'🚙',w:60,h:32,speed:20,color:'#475569'},
+  bus:      {cat:'transport',kind:'car',name:'Avtobus',icon:'🚌',w:92,h:34,speed:16,color:'#f97316'},
+  truck:    {cat:'transport',kind:'car',name:'Yuk mashinasi',icon:'🚚',w:92,h:32,speed:15,color:'#e2e8f0'},
+  moto:     {cat:'transport',kind:'car',name:'Mototsikl',icon:'🏍',w:38,h:16,speed:26,color:'#dc2626'},
+  bike:     {cat:'transport',kind:'car',name:'Velosiped',icon:'🚲',w:36,h:14,speed:9,color:'#16a34a'},
+  ambulance:{cat:'transport',kind:'car',name:'Tez yordam',icon:'🚑',w:72,h:32,speed:30,color:'#ffffff'},
+  police:   {cat:'transport',kind:'car',name:'Politsiya',icon:'🚓',w:58,h:29,speed:28,color:'#111827'},
+  road:     {cat:'roads',kind:'road',name:"To'g'ri yo'l",icon:'🛣',w:300,h:88},
+  roadLong: {cat:'roads',kind:'road',name:'Uzun yo\'l',icon:'➖',w:1160,h:88},
+  inter:    {cat:'roads',kind:'road',name:'Chorraha (4 tomon)',icon:'✚',w:190,h:190},
+  tjunc:    {cat:'roads',kind:'road',name:'T-chorraha',icon:'⊤',w:220,h:150},
+  turn:     {cat:'roads',kind:'road',name:'Burilish',icon:'↪',w:170,h:170},
+  crosswalk:{cat:'roads',kind:'road',name:"Piyodalar o'tishi",icon:'🦓',w:64,h:96},
+  parking:  {cat:'roads',kind:'road',name:'Avtoturargoh',icon:'🅿',w:260,h:160},
+  sidewalk: {cat:'roads',kind:'road',name:'Trotuar',icon:'🚶‍♂️',w:300,h:36},
+  light:    {cat:'signs',kind:'sign',name:'Svetofor',icon:'🚦',w:26,h:52},
+  stop:     {cat:'signs',kind:'sign',name:'STOP',icon:'🛑',w:40,h:40},
+  yield:    {cat:'signs',kind:'sign',name:"Yo'l berish (Yield)",icon:'🔻',w:42,h:38},
+  speed25:  {cat:'signs',kind:'sign',name:'Tezlik 25 mph',icon:'2️⃣5️⃣',w:38,h:48,limit:25},
+  speed40:  {cat:'signs',kind:'sign',name:'Tezlik 40 mph',icon:'4️⃣0️⃣',w:38,h:48,limit:40},
+  school:   {cat:'signs',kind:'sign',name:'Maktab zonasi 20',icon:'🏫',w:46,h:44,limit:20},
+  donotenter:{cat:'signs',kind:'sign',name:'Kirish taqiqlangan',icon:'⛔',w:42,h:42},
+  oneway:   {cat:'signs',kind:'sign',name:"Bir tomonlama yo'l",icon:'➡',w:56,h:26},
+  noparking:{cat:'signs',kind:'sign',name:'Parking taqiqlangan',icon:'🚫',w:38,h:48},
+  xsign:    {cat:'signs',kind:'sign',name:"Piyoda o'tishi belgisi",icon:'🚸',w:42,h:42},
+  person:   {cat:'people',kind:'person',name:'Piyoda',icon:'🚶',w:18,h:18,speed:3,color:'#2563eb'},
+  person2:  {cat:'people',kind:'person',name:'Ayol piyoda',icon:'🚶‍♀️',w:18,h:18,speed:3,color:'#db2777'},
+  child:    {cat:'people',kind:'person',name:'Bola',icon:'🧒',w:14,h:14,speed:4,color:'#f59e0b'},
+  guard:    {cat:'people',kind:'person',name:'Maktab nazoratchisi',icon:'🦺',w:19,h:19,speed:0,color:'#84cc16'},
+  runner:   {cat:'people',kind:'person',name:'Yuguruvchi',icon:'🏃',w:18,h:18,speed:7,color:'#7c3aed'},
+  building: {cat:'env',kind:'env',name:'Bino',icon:'🏢',w:150,h:110},
+  house:    {cat:'env',kind:'env',name:'Uy',icon:'🏠',w:110,h:90},
+  tree:     {cat:'env',kind:'env',name:'Daraxt',icon:'🌳',w:52,h:52},
+  cone:     {cat:'env',kind:'env',name:'Konus',icon:'🚧',w:20,h:20},
+  barrier:  {cat:'env',kind:'env',name:"To'siq",icon:'🚧',w:90,h:14},
+  bush:     {cat:'env',kind:'env',name:'Buta',icon:'🌿',w:44,h:34},
+};
+const SCENES=[
+  {id:'scene_light',name:'Svetofor va piyoda',icon:'🚦'},
+  {id:'scene_stop',name:'Chorrahada STOP',icon:'🛑'},
+  {id:'scene_school',name:'Maktab zonasi',icon:'🏫'},
+  {id:'scene_parking',name:'Avtoturargoh',icon:'🅿'},
+  {id:'scene_empty',name:"Bo'sh maydon",icon:'⬜'},
+];
+
+let objects=[],violations=[],nextId=1;
+let running=false,simTime=0,lastTs=null;
+let activeCat='transport',placing=null,selected=null,dragging=null,mouse={x:-99,y:-99};
+let manual=false,onlyStudent=true,obey=false,soundOn=true;
+let keys={},pad={gas:false,brake:false,left:false,right:false};
+let cooldowns={}; // rule|carId|extra -> simTime
+let stopTimers={};
+
+const $=id=>document.getElementById(id);
+const rad=d=>d*Math.PI/180;
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function angDiff(a,b){let d=(a-b)%360;if(d>180)d-=360;if(d<-180)d+=360;return Math.abs(d);}
+function fmtTime(s){const m=Math.floor(s/60),ss=Math.floor(s%60);return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0');}
+
+function addObj(type,x,y,angle,extra){
+  const d=DEFS[type];if(!d)return null;
+  const o=Object.assign({id:nextId++,type,kind:d.kind,x,y,angle:angle||0,
+    speed:d.speed||0,curSpeed:0,color:d.color||null,student:false,phase:Math.random()*6.28,stopDone:false},extra||{});
+  objects.push(o);return o;
+}
+function studentCar(){return objects.find(o=>o.kind==='car'&&o.student)||null;}
+function ensureStudent(){
+  const cars=objects.filter(o=>o.kind==='car');
+  if(cars.length&&!cars.some(c=>c.student))cars[0].student=true;
+}
+
+/* ---------- Kategoriyalar va palitra ---------- */
+function renderCats(){
+  $('cats').innerHTML=CATS.map(c=>'<button class="cat'+(c.id===activeCat?' active':'')+'" data-cat="'+c.id+'">'+c.name+'</button>').join('');
+  document.querySelectorAll('.cat').forEach(b=>b.onclick=()=>{activeCat=b.dataset.cat;placing=null;renderCats();renderPalette();});
+}
+function renderPalette(){
+  const cat=CATS.find(c=>c.id===activeCat);
+  $('paletteTitle').textContent=cat?cat.name.replace(/^\S+\s/,''):'';
+  if(activeCat==='scenes'){
+    $('palette').innerHTML=SCENES.map(s=>'<button class="item" data-scene="'+s.id+'"><span class="ic">'+s.icon+'</span>'+s.name+'</button>').join('');
+    document.querySelectorAll('[data-scene]').forEach(b=>b.onclick=()=>loadScene(b.dataset.scene));
+    return;
+  }
+  const items=Object.keys(DEFS).filter(k=>DEFS[k].cat===activeCat);
+  $('palette').innerHTML=items.map(k=>'<button class="item'+(placing===k?' active':'')+'" data-type="'+k+'"><span class="ic">'+DEFS[k].icon+'</span>'+DEFS[k].name+'</button>').join('');
+  document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{
+    placing=(placing===b.dataset.type)?null:b.dataset.type;selected=null;renderPalette();renderSel();draw();
+  });
+}
+
+/* ---------- Tayyor sahnalar ---------- */
+function loadScene(id){
+  objects=[];selected=null;placing=null;resetReport();simTime=0;
+  if(id==='scene_light'){
+    addObj('roadLong',600,400,0);addObj('roadLong',600,400,90);
+    addObj('inter',600,400,0);
+    addObj('crosswalk',742,400,0);
+    addObj('light',672,466,0);addObj('light',528,334,180);
+    addObj('speed25',330,335,0);
+    const s=addObj('car',180,422,0,{speed:24});s.student=true;
+    addObj('taxi',1020,378,180,{speed:20});
+    addObj('person',742,300,90,{speed:3});
+    addObj('person2',742,520,270,{speed:3});
+    addObj('building',300,170,0);addObj('building',920,620,0);
+    addObj('tree',180,620,0);addObj('tree',1020,180,0);addObj('tree',880,160,0);
+  }else if(id==='scene_stop'){
+    addObj('roadLong',600,400,0);addObj('roadLong',600,400,90);addObj('inter',600,400,0);
+    addObj('stop',540,464,0);addObj('stop',660,336,180);addObj('stop',664,462,270);addObj('stop',536,338,90);
+    addObj('crosswalk',600,520,90);
+    const s=addObj('car',200,422,0,{speed:18});s.student=true;
+    addObj('suv',622,120,90,{speed:16});
+    addObj('child',520,560,0,{speed:4});
+    addObj('house',280,180,0);addObj('house',930,620,0);addObj('tree',930,180,0);addObj('tree',260,620,0);
+  }else if(id==='scene_school'){
+    addObj('roadLong',600,430,0);
+    addObj('sidewalk',600,362,0);addObj('sidewalk',600,498,0);
+    addObj('school',300,350,0);addObj('speed25',150,350,0);
+    addObj('crosswalk',700,430,0);addObj('xsign',640,350,0);
+    addObj('building',600,190,0);
+    const s=addObj('car',150,452,0,{speed:32});s.student=true;
+    addObj('bus',1050,408,180,{speed:18});
+    addObj('child',700,350,90,{speed:4});addObj('child',716,350,90,{speed:4});
+    addObj('guard',664,392,0,{speed:0});
+    addObj('tree',200,620,0);addObj('tree',1000,620,0);addObj('cone',480,426,0);addObj('cone',520,426,0);
+  }else if(id==='scene_parking'){
+    addObj('parking',600,400,0);addObj('roadLong',600,640,0);
+    addObj('noparking',800,300,0);addObj('stop',712,578,90);
+    const s=addObj('car',250,662,0,{speed:12});s.student=true;
+    addObj('car',500,345,90,{speed:0,color:'#94a3b8'});
+    addObj('car',580,345,90,{speed:0,color:'#0f766e'});
+    addObj('car',660,345,90,{speed:0,color:'#b91c1c'});
+    addObj('car',790,345,90,{speed:0,color:'#1d4ed8'});
+    addObj('person',600,520,270,{speed:3});
+    addObj('building',600,150,0);addObj('tree',180,300,0);addObj('tree',1020,300,0);
+  }
+  ensureStudent();save();renderPalette();renderSel();draw();updateReport();
+}
+
+/* ---------- Saqlash ---------- */
+function save(){try{localStorage.setItem('dss-v01',JSON.stringify({objects,nextId}));}catch(e){}}
+function loadSaved(){
+  try{const raw=localStorage.getItem('dss-v01');if(!raw)return false;
+    const d=JSON.parse(raw);if(!d.objects||!d.objects.length)return false;
+    objects=d.objects;nextId=d.nextId||objects.length+1;ensureStudent();return true;
+  }catch(e){return false;}
+}
+
+/* ---------- Hisobot ---------- */
+function resetReport(){violations=[];cooldowns={};updateReport();}
+function beep(){if(!soundOn)return;try{const AC=window.AudioContext||window.webkitAudioContext;const ac=beep.ac||(beep.ac=new AC());const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.setValueAtTime(.12,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.25);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.25);}catch(e){}}
+function addViolation(rule,car,ticket,point,why){
+  violations.unshift({rule,car:DEFS[car.type].name+(car.student?' ⭐':''),ticket,point,why,time:simTime});
+  beep();updateReport();
+}
+function cooled(key,sec){const t=cooldowns[key];if(t!==undefined&&simTime-t<sec)return true;cooldowns[key]=simTime;return false;}
+function updateReport(){
+  const tk=violations.reduce((s,v)=>s+v.ticket,0),pt=violations.reduce((s,v)=>s+v.point,0);
+  $('sumTicket').textContent='$'+tk;$('sumPoint').textContent=pt;$('sumCount').textContent=violations.length;
+  let g;
+  if(!violations.length)g='✅ Hozircha qoidabuzarlik yo\'q. Yaxshi haydash!';
+  else if(pt===0)g='🟡 Kichik xato. Ticket bor, point yo\'q.';
+  else if(pt<4)g='🟠 Ehtiyot bo\'ling: point yig\'ilyapti.';
+  else if(pt<11)g='🔴 Jiddiy: point ko\'p. NY da 11 point — litsenziya xavf ostida.';
+  else g='⛔ 11+ point! NY da litsenziya to\'xtatilishi mumkin.';
+  $('grade').innerHTML=g+'<br><span style="color:#93b4dd">Vaqt: '+fmtTime(simTime)+' · Ticket jami: <b style="color:#fbbf24">$'+tk+'</b> · Point: <b style="color:#f87171">'+pt+'</b></span>';
+  $('violList').innerHTML=violations.length?violations.map(v=>
+    '<div class="viol"><b>'+v.rule+'</b><br><span class="meta">$'+v.ticket+' · '+v.point+' point</span> · '+v.car+' · '+fmtTime(v.time)+'<br><span class="why">'+v.why+'</span></div>'
+  ).join(''):'<div id="emptyViol">Hali qoidabuzarlik yo\'q.</div>';
+  $('clock').textContent=fmtTime(simTime);
+}
+
+/* ---------- Geometria ---------- */
+function corners(o){const d=DEFS[o.type],hw=d.w/2,hh=d.h/2,c=Math.cos(rad(o.angle)),s=Math.sin(rad(o.angle));
+  return [[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map(p=>({x:o.x+p[0]*c-p[1]*s,y:o.y+p[0]*s+p[1]*c}));}
+function pointInObj(px,py,o,pad){const d=DEFS[o.type],dx=px-o.x,dy=py-o.y,c=Math.cos(rad(-o.angle)),s=Math.sin(rad(-o.angle));
+  const lx=dx*c-dy*s,ly=dx*s+dy*c;return Math.abs(lx)<=d.w/2+(pad||0)&&Math.abs(ly)<=d.h/2+(pad||0);}
+function obbHit(a,b){
+  const pa=corners(a),pb=corners(b);
+  const axes=[];[pa,pb].forEach(p=>{for(let i=0;i<2;i++){const e={x:p[i+1].x-p[i].x,y:p[i+1].y-p[i].y};axes.push({x:-e.y,y:e.x});}});
+  for(const ax of axes){const len=Math.hypot(ax.x,ax.y)||1;ax.x/=len;ax.y/=len;
+    const proj=p=>p.map(q=>q.x*ax.x+q.y*ax.y);
+    const A=proj(pa),B=proj(pb);
+    if(Math.max.apply(null,A)<Math.min.apply(null,B)||Math.max.apply(null,B)<Math.min.apply(null,A))return false;}
+  return true;
+}
+function lightState(o){const t=(simTime+o.id*0)%14;return t<6?'green':(t<8?'yellow':'red');}
+function aheadPoint(o,d){return{x:o.x+Math.cos(rad(o.angle))*d,y:o.y+Math.sin(rad(o.angle))*d};}
+/* Belgining mashinaga nisbatan joyi: f=oldinga masofa, l=yon masofa (o'ng +) */
+function signLocal(car,s){const dx=s.x-car.x,dy=s.y-car.y,c=Math.cos(rad(car.angle)),sn=Math.sin(rad(car.angle));
+  return{f:dx*c+dy*sn,l:-dx*sn+dy*c};}
+
+/* ---------- Simulyatsiya ---------- */
+function carSpeedMph(o){return o.curSpeed;}
+function obeyTarget(o){
+  /* Qoidaga amal qiluvchi mashina qayerda to'xtashi kerakligini hisoblaydi */
+  let target=o.speed;
+  const front=aheadPoint(o,DEFS[o.type].w/2+26);
+  for(const s of objects){
+    if(s.kind==='sign'&&angDiff(o.angle,s.angle)<45&&
+       (s.type==='stop'&&!o.stopDone||s.type==='yield'||
+        s.type==='light'&&(lightState(s)==='red'||lightState(s)==='yellow'))){
+      const L=signLocal(o,s);
+      const mustStop=!(s.type==='light'&&lightState(s)==='yellow'&&L.f<48);
+      if(mustStop&&L.f>-10&&L.f<220&&Math.abs(L.l)<85)target=Math.min(target,Math.max(0,(L.f-32)/5));
+    }
+    if(s.kind==='person'){
+      const L=signLocal(o,s);
+      if(L.f>-6&&L.f<210&&Math.abs(L.l)<66)target=Math.min(target,Math.max(0,(L.f-66)/3.5));
+    }
+    if(s.kind==='car'&&s.id!==o.id&&angDiff(o.angle,s.angle)<100){
+      const L=signLocal(o,s);
+      if(L.f>0&&L.f<125&&Math.abs(L.l)<110)target=Math.min(target,Math.max(0,(L.f-64)/4));
+    }
+    if(s.kind==='car'&&s.id!==o.id){
+      if(Math.hypot(front.x-s.x,front.y-s.y)<54&&angDiff(o.angle,s.angle)<50)target=Math.min(target,s.curSpeed);
+    }
+  }
+  /* Tezlik belgisi */
+  const lim=effectiveLimit(o);if(lim)target=Math.min(target,lim.limit);
+  return target;
+}
+function effectiveLimit(o){
+  let best=null;
+  for(const s of objects){if(s.kind==='sign'&&DEFS[s.type].limit&&dist(o,s)<460){
+    if(!best||DEFS[s.type].limit<best.limit)best={limit:DEFS[s.type].limit,sign:s};}}
+  return best;
+}
+function step(dt){
+  simTime+=dt;
+  for(const o of objects){
+    if(o.kind==='car'){
+      const isStudentManual=manual&&o.student;
+      if(isStudentManual){
+        if(keys.gas||pad.gas)o.curSpeed=Math.min(60,o.curSpeed+22*dt);
+        else if(keys.brake||pad.brake)o.curSpeed=Math.max(0,o.curSpeed-38*dt);
+        else o.curSpeed=Math.max(0,o.curSpeed-6*dt);
+        const steer=(keys.left||pad.left?-1:0)+(keys.right||pad.right?1:0);
+        if(o.curSpeed>0.5)o.angle+=steer*Math.min(95,26+o.curSpeed*2.2)*dt;
+      }else{
+        const shouldObey=!o.student||obey;
+        const target=shouldObey?obeyTarget(o):o.speed;
+        if(o.curSpeed<target)o.curSpeed=Math.min(target,o.curSpeed+16*dt);
+        else o.curSpeed=Math.max(target,o.curSpeed-34*dt);
+        /* STOP da to'liq to'xtagach belgilash */
+        if(shouldObey&&o.curSpeed<0.4&&!o.stopDone){
+          const nearStop=objects.some(s=>{if(s.type!=='stop')return false;const L=signLocal(o,s);return Math.abs(L.f)<70&&Math.abs(L.l)<85;});
+          if(nearStop){stopTimers[o.id]=(stopTimers[o.id]||0)+dt;if(stopTimers[o.id]>0.9){o.stopDone=true;stopTimers[o.id]=0;}}
+        }
+        if(o.stopDone&&!objects.some(s=>s.type==='stop'&&dist(o,s)<190))o.stopDone=false;
+      }
+      const px=o.curSpeed*4.6*dt; /* 1 mph ≈ 4.6 px/s */
+      o.x+=Math.cos(rad(o.angle))*px;o.y+=Math.sin(rad(o.angle))*px;
+      for(const sg of objects){if(sg.type!=='stop')continue;
+        const L=signLocal(o,sg);
+        if(o.curSpeed<0.6&&L.f>-15&&L.f<90&&Math.abs(L.l)<88&&angDiff(o.angle,sg.angle)<45)o.stoppedAtSign=sg.id;
+        if(o.stoppedAtSign===sg.id&&dist(o,sg)>210)o.stoppedAtSign=null;}
+      if(o.x<30){o.x=30;o.curSpeed=0;}if(o.x>W-30){o.x=W-30;o.curSpeed=0;}
+      if(o.y<24){o.y=24;o.curSpeed=0;}if(o.y>H-24){o.y=H-24;o.curSpeed=0;}
+    }else if(o.kind==='person'&&o.speed>0){
+      const px=o.speed*4.6*dt;
+      o.x+=Math.cos(rad(o.angle))*px;o.y+=Math.sin(rad(o.angle))*px;o.phase+=dt*7;
+      if(o.x<14||o.x>W-14||o.y<14||o.y>H-14)o.angle=(o.angle+180)%360;
+    }
+  }
+  checkViolations();
+  const sc=studentCar();
+  $('speedo').textContent='⭐ '+(sc?Math.round(sc.curSpeed):0)+' mph';
+  $('clock').textContent=fmtTime(simTime);
+}
+
+function checkViolations(){
+  const cars=objects.filter(o=>o.kind==='car');
+  const signs=objects.filter(o=>o.kind==='sign');
+  const people=objects.filter(o=>o.kind==='person');
+  const roads=objects.filter(o=>o.kind==='road'&&o.type!=='sidewalk');
+  const crosswalks=objects.filter(o=>o.type==='crosswalk');
+  for(const car of cars){
+    if(onlyStudent&&!car.student)continue;
+    const mph=car.curSpeed;
+    /* Tezlik */
+    const lim=effectiveLimit(car);
+    const limit=lim?lim.limit:parseInt($('selLimit').value,10);
+    if(mph>limit+2&&!cooled('speed|'+car.id,7)){
+      const over=Math.round(mph-limit);
+      const point=over<=10?3:over<=20?4:over<=30?6:over<=40?8:11;
+      const school=lim&&lim.sign.type==='school';
+      addViolation(school?'Maktab zonasida tezlik oshirish':'Tezlik oshirish',car,
+        (school?150:90)+over*6,point,
+        Math.round(mph)+' mph, limit '+limit+' mph ('+over+' mph ortiq).');
+    }
+    for(const s of signs){
+      const d=dist(car,s),L=signLocal(car,s);
+      const atLine=L.f>-6&&L.f<26&&Math.abs(L.l)<88&&angDiff(car.angle,s.angle)<45;
+      if(s.type==='light'&&atLine&&mph>4&&lightState(s)==='red'&&!cooled('red|'+car.id+'|'+s.id,7))
+        addViolation('Qizil chiroqda o\'tish',car,150,3,'Svetofor qizil edi, mashina '+Math.round(mph)+' mph bilan o\'tdi.');
+      if(s.type==='stop'&&atLine&&mph>4&&car.stoppedAtSign!==s.id&&!cooled('stop|'+car.id+'|'+s.id,7))
+        addViolation('STOP belgisida to\'xtamaslik',car,150,3,'STOP da to\'liq to\'xtash kerak edi, tezlik '+Math.round(mph)+' mph.');
+      if(s.type==='yield'&&atLine&&mph>6&&!cooled('yield|'+car.id+'|'+s.id,7)){
+        const danger=objects.some(x=>x.id!==car.id&&(x.kind==='car'||x.kind==='person')&&dist(x,s)<150);
+        if(danger)addViolation('Yield — yo\'l bermaslik',car,150,3,'Boshqa transport/piyoda yaqin edi, yo\'l berilmadi.');
+      }
+      if(s.type==='donotenter'&&atLine&&mph>3&&!cooled('dne|'+car.id+'|'+s.id,7))
+        addViolation('Kirish taqiqlangan joyga kirish',car,150,3,'Do Not Enter belgisi bor edi.');
+      if(s.type==='oneway'&&d<70&&mph>3&&angDiff(car.angle,s.angle)>120&&!cooled('oneway|'+car.id+'|'+s.id,7))
+        addViolation('Bir tomonlama yo\'lda teskari haydash',car,150,3,'Mashina oqimga qarshi ketdi.');
+      if(s.type==='noparking'&&d<72&&mph<1&&!cooled('nopark|'+car.id+'|'+s.id,15))
+        addViolation('Parking taqiqlangan joyda to\'xtash',car,65,0,'No Parking belgisi yonida to\'xtab turibdi.');
+    }
+    /* Piyoda */
+    for(const p of people){
+      const d=dist(car,p);
+      if(d<30&&mph>2&&!cooled('hit|'+car.id+'|'+p.id,6))
+        addViolation('⚠ Piyodani urish',car,500,6,'Mashina piyodaga tegdi. Eng jiddiy qoidabuzarlik.');
+      else if(d<88&&mph>7&&crosswalks.some(cw=>pointInObj(p.x,p.y,cw,26))&&!cooled('ped|'+car.id,7))
+        addViolation('Piyodaga yo\'l bermaslik',car,150,3,'Piyoda o\'tish joyida edi, mashina '+Math.round(mph)+' mph bilan yaqinlashdi.');
+    }
+    /* To'qnashuv */
+    for(const other of cars){
+      if(other.id<=car.id)continue;
+      if(obbHit(car,other)&&!cooled('crash|'+car.id+'|'+other.id,6)){
+        const who=onlyStudent?car:(car.student?car:other);
+        addViolation('To\'qnashuv',who,200,4,DEFS[car.type].name+' va '+DEFS[other.type].name+' to\'qnashdi.');
+      }
+    }
+    /* Yo'ldan tashqari */
+    if(roads.length&&mph>5&&!roads.some(r=>pointInObj(car.x,car.y,r,6))&&!cooled('offroad|'+car.id,9))
+      addViolation('Yo\'ldan tashqari haydash',car,100,2,'Mashina yo\'l tashqarisida (trotuar/maysazor) ketdi.');
+    /* Konus/to'siqqa urilish */
+    for(const e of objects){
+      if((e.type==='cone'||e.type==='barrier')&&pointInObj(e.x,e.y,car,4)&&mph>2&&!cooled('cone|'+car.id+'|'+e.id,6))
+        addViolation('Konus/to\'siqqa urilish',car,75,2,DEFS[e.type].name+' urib ketildi.');
+    }
+  }
+}
+
+/* ---------- Chizish ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function drawRoad(o){
+  const d=DEFS[o.type];ctx.save();ctx.translate(o.x,o.y);ctx.rotate(rad(o.angle));
+  if(o.type==='sidewalk'){ctx.fillStyle='#cbd5e1';ctx.fillRect(-d.w/2,-d.h/2,d.w,d.h);
+    ctx.strokeStyle='#94a3b8';for(let x=-d.w/2;x<d.w/2;x+=40){ctx.beginPath();ctx.moveTo(x,-d.h/2);ctx.lineTo(x,d.h/2);ctx.stroke();}ctx.restore();return;}
+  ctx.fillStyle='#3f4756';ctx.fillRect(-d.w/2,-d.h/2,d.w,d.h);
+  ctx.strokeStyle='#e5e7eb';ctx.lineWidth=3;ctx.strokeRect(-d.w/2+2,-d.h/2+2,d.w-4,d.h-4);
+  if(o.type==='road'||o.type==='roadLong'){
+    ctx.strokeStyle='#facc15';ctx.lineWidth=3;ctx.setLineDash([22,16]);
+    ctx.beginPath();ctx.moveTo(-d.w/2,0);ctx.lineTo(d.w/2,0);ctx.stroke();ctx.setLineDash([]);
+  }else if(o.type==='inter'||o.type==='tjunc'){
+    ctx.strokeStyle='#facc15';ctx.lineWidth=3;ctx.setLineDash([20,15]);
+    ctx.beginPath();ctx.moveTo(-d.w/2,0);ctx.lineTo(d.w/2,0);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,o.type==='tjunc'?0:-d.h/2);ctx.lineTo(0,d.h/2);ctx.stroke();ctx.setLineDash([]);
+  }else if(o.type==='turn'){
+    ctx.strokeStyle='#facc15';ctx.lineWidth=3;ctx.setLineDash([18,14]);
+    ctx.beginPath();ctx.arc(-d.w/2,d.h/2,d.w/2, -Math.PI/2,0);ctx.stroke();ctx.setLineDash([]);
+  }else if(o.type==='crosswalk'){
+    ctx.fillStyle='#f8fafc';for(let y=-d.h/2+6;y<d.h/2-8;y+=16)ctx.fillRect(-d.w/2+5,y,d.w-10,9);
+  }else if(o.type==='parking'){
+    ctx.strokeStyle='#f8fafc';ctx.lineWidth=3;
+    for(let x=-d.w/2+14;x<d.w/2-10;x+=52){ctx.beginPath();ctx.moveTo(x,-d.h/2+4);ctx.lineTo(x,-d.h/2+64);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(x,d.h/2-4);ctx.lineTo(x,d.h/2-64);ctx.stroke();}
+    ctx.fillStyle='#facc15';ctx.font='bold 20px Arial';ctx.textAlign='center';ctx.fillText('PARKING',0,7);
+  }
+  ctx.restore();
+}
+function drawCar(o){
+  const d=DEFS[o.type];ctx.save();ctx.translate(o.x,o.y);ctx.rotate(rad(o.angle));
+  ctx.fillStyle='rgba(0,0,0,.28)';rr(-d.w/2+3,-d.h/2+4,d.w,d.h,8);ctx.fill();
+  ctx.fillStyle='#111827';
+  [[-d.w/2+8,-d.h/2-2],[d.w/2-16,-d.h/2-2],[-d.w/2+8,d.h/2-5],[d.w/2-16,d.h/2-5]].forEach(p=>ctx.fillRect(p[0],p[1],11,7));
+  ctx.fillStyle=o.color||d.color;rr(-d.w/2,-d.h/2,d.w,d.h,9);ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=1.5;ctx.stroke();
+  if(o.type==='bus'||o.type==='truck'||o.type==='ambulance'){
+    ctx.fillStyle='rgba(15,23,42,.75)';ctx.fillRect(d.w/2-16,-d.h/2+4,10,d.h-8);
+    ctx.fillStyle='rgba(125,211,252,.8)';
+    for(let x=-d.w/2+8;x<d.w/2-24;x+=16)ctx.fillRect(x,-d.h/2+3,11,5),ctx.fillRect(x,d.h/2-8,11,5);
+  }else if(o.type==='moto'||o.type==='bike'){
+    ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(0,0,7,0,7);ctx.fill();
+    ctx.fillStyle='#f8fafc';ctx.beginPath();ctx.arc(2,0,4,0,7);ctx.fill();
+  }else{
+    ctx.fillStyle='rgba(15,23,42,.8)';rr(-4,-d.h/2+4,20,d.h-8,5);ctx.fill();
+    ctx.fillStyle='rgba(125,211,252,.85)';rr(12,-d.h/2+5,7,d.h-10,3);ctx.fill();rr(-14,-d.h/2+5,6,d.h-10,3);ctx.fill();
+  }
+  if(o.type==='taxi'){ctx.fillStyle='#111827';ctx.font='bold 9px Arial';ctx.textAlign='center';ctx.fillText('TAXI',2,3);}
+  if(o.type==='ambulance'){ctx.fillStyle='#dc2626';ctx.fillRect(-4,-11,8,22);ctx.fillRect(-11,-4,22,8);
+    if(running&&Math.floor(simTime*3)%2===0){ctx.fillStyle='rgba(220,38,38,.55)';ctx.beginPath();ctx.arc(0,0,30,0,7);ctx.fill();}}
+  if(o.type==='police'){ctx.fillStyle='#f8fafc';ctx.fillRect(-12,-d.h/2,24,d.h);
+    ctx.fillStyle='#111827';ctx.font='bold 8px Arial';ctx.textAlign='center';ctx.fillText('POLICE',0,3);
+    if(running){ctx.fillStyle=Math.floor(simTime*3)%2===0?'rgba(220,38,38,.6)':'rgba(37,99,235,.6)';
+      ctx.beginPath();ctx.arc(0,0,30,0,7);ctx.fill();}}
+  ctx.fillStyle='#fef08a';ctx.beginPath();ctx.arc(d.w/2-2,-d.h/2+5,3,0,7);ctx.arc(d.w/2-2,d.h/2-5,3,0,7);ctx.fill();
+  ctx.fillStyle='#ef4444';ctx.fillRect(-d.w/2,-d.h/2+3,3,5);ctx.fillRect(-d.w/2,d.h/2-8,3,5);
+  ctx.restore();
+  if(o.student){ctx.font='18px Arial';ctx.textAlign='center';ctx.fillText('⭐',o.x,o.y-DEFS[o.type].h/2-8);}
+}
+function drawPerson(o){
+  const d=DEFS[o.type];ctx.save();ctx.translate(o.x,o.y);
+  ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(2,4,9,5,0,0,7);ctx.fill();
+  const swing=(running&&o.speed>0)?Math.sin(o.phase)*5:0;
+  ctx.strokeStyle='#1e293b';ctx.lineWidth=4;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(0,2);ctx.lineTo(swing,11);ctx.moveTo(0,2);ctx.lineTo(-swing,11);ctx.stroke();
+  ctx.fillStyle=o.color||d.color;rr(-6,-8,12,13,5);ctx.fill();
+  ctx.fillStyle='#f2c297';ctx.beginPath();ctx.arc(0,-13,o.type==='child'?5.5:6.5,0,7);ctx.fill();
+  if(o.type==='guard'){ctx.fillStyle='#facc15';ctx.fillRect(-6,-5,12,4);}
+  ctx.restore();
+}
+function drawSign(o){
+  const d=DEFS[o.type];ctx.save();ctx.translate(o.x,o.y);
+  ctx.strokeStyle='#64748b';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,10);ctx.lineTo(0,26);ctx.stroke();
+  ctx.rotate(rad(o.angle));
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  if(o.type==='light'){
+    ctx.fillStyle='#111827';rr(-13,-30,26,58,7);ctx.fill();
+    const st=lightState(o);
+    [['red',-19,'#ef4444'],['yellow',0,'#facc15'],['green',19,'#22c55e']].forEach(L=>{
+      ctx.fillStyle=(running&&st===L[0])||(!running&&L[0]==='green')?L[2]:'#334155';
+      ctx.beginPath();ctx.arc(0,L[1],7.5,0,7);ctx.fill();});
+  }else if(o.type==='stop'){
+    ctx.fillStyle='#dc2626';ctx.beginPath();
+    for(let i=0;i<8;i++){const a=Math.PI/8+i*Math.PI/4;const px=Math.cos(a)*21,py=Math.sin(a)*21;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+    ctx.closePath();ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.font='bold 12px Arial';ctx.fillText('STOP',0,0);
+  }else if(o.type==='yield'){
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(0,20);ctx.lineTo(-22,-16);ctx.lineTo(22,-16);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#dc2626';ctx.lineWidth=6;ctx.stroke();
+  }else if(o.type==='speed25'||o.type==='speed40'){
+    ctx.fillStyle='#fff';rr(-19,-25,38,50,4);ctx.fill();ctx.strokeStyle='#111827';ctx.lineWidth=2.5;ctx.stroke();
+    ctx.fillStyle='#111827';ctx.font='bold 9px Arial';ctx.fillText('SPEED',0,-15);ctx.fillText('LIMIT',0,-5);
+    ctx.font='bold 19px Arial';ctx.fillText(String(d.limit),0,13);
+  }else if(o.type==='school'){
+    ctx.fillStyle='#facc15';ctx.beginPath();
+    ctx.moveTo(0,-24);ctx.lineTo(22,-8);ctx.lineTo(22,20);ctx.lineTo(-22,20);ctx.lineTo(-22,-8);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#111827';ctx.lineWidth=2.5;ctx.stroke();
+    ctx.fillStyle='#111827';ctx.font='bold 11px Arial';ctx.fillText('SCHOOL',0,-4);ctx.font='bold 13px Arial';ctx.fillText('20',0,11);
+  }else if(o.type==='donotenter'){
+    ctx.fillStyle='#dc2626';ctx.beginPath();ctx.arc(0,0,21,0,7);ctx.fill();
+    ctx.fillStyle='#fff';ctx.fillRect(-14,-4,28,8);
+  }else if(o.type==='oneway'){
+    ctx.fillStyle='#111827';rr(-28,-13,56,26,4);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='bold 11px Arial';ctx.fillText('ONE WAY ➜',0,0);
+  }else if(o.type==='noparking'){
+    ctx.fillStyle='#fff';rr(-19,-25,38,50,4);ctx.fill();ctx.strokeStyle='#111827';ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle='#111827';ctx.font='bold 26px Arial';ctx.fillText('P',0,0);
+    ctx.strokeStyle='#dc2626';ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,16,0,7);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-12,12);ctx.lineTo(12,-12);ctx.stroke();
+  }else if(o.type==='xsign'){
+    ctx.fillStyle='#facc15';ctx.save();ctx.rotate(Math.PI/4);ctx.fillRect(-16,-16,32,32);
+    ctx.strokeStyle='#111827';ctx.lineWidth=2.5;ctx.strokeRect(-16,-16,32,32);ctx.restore();
+    ctx.font='19px Arial';ctx.fillText('🚶',0,1);
+  }
+  ctx.restore();
+}
+function drawEnv(o){
+  const d=DEFS[o.type];ctx.save();ctx.translate(o.x,o.y);ctx.rotate(rad(o.angle));
+  if(o.type==='building'||o.type==='house'){
+    ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(-d.w/2+5,-d.h/2+6,d.w,d.h);
+    ctx.fillStyle=o.type==='house'?'#b45309':'#64748b';ctx.fillRect(-d.w/2,-d.h/2,d.w,d.h);
+    ctx.fillStyle=o.type==='house'?'#92400e':'#475569';ctx.fillRect(-d.w/2+10,-d.h/2+10,d.w-20,d.h-20);
+    ctx.fillStyle='#bae6fd';
+    for(let x=-d.w/2+16;x<d.w/2-18;x+=26)for(let y=-d.h/2+16;y<d.h/2-18;y+=26)ctx.fillRect(x,y,14,12);
+  }else if(o.type==='tree'){
+    ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.arc(4,5,24,0,7);ctx.fill();
+    ctx.fillStyle='#166534';ctx.beginPath();ctx.arc(0,0,25,0,7);ctx.fill();
+    ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(-8,-8,16,0,7);ctx.arc(10,4,14,0,7);ctx.fill();
+  }else if(o.type==='bush'){
+    ctx.fillStyle='#15803d';ctx.beginPath();ctx.ellipse(0,0,22,15,0,0,7);ctx.fill();
+    ctx.fillStyle='#22c55e';ctx.beginPath();ctx.ellipse(-8,-5,13,9,0,0,7);ctx.fill();
+  }else if(o.type==='cone'){
+    ctx.fillStyle='#f97316';ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(10,10);ctx.lineTo(-10,10);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#fff';ctx.fillRect(-6,1,12,4);
+  }else if(o.type==='barrier'){
+    ctx.fillStyle='#f8fafc';ctx.fillRect(-d.w/2,-7,d.w,14);
+    ctx.fillStyle='#dc2626';for(let x=-d.w/2;x<d.w/2;x+=24)ctx.fillRect(x,-7,12,14);
+    ctx.strokeStyle='#334155';ctx.strokeRect(-d.w/2,-7,d.w,14);
+  }
+  ctx.restore();
+}
+function draw(){
+  ctx.fillStyle='#79a85b';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(255,255,255,.13)';ctx.lineWidth=1;
+  for(let x=0;x<=W;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<=H;y+=50){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  const order={road:0,env:1,sign:2,person:3,car:4};
+  [...objects].sort((a,b)=>order[a.kind]-order[b.kind]).forEach(o=>{
+    if(o.kind==='road')drawRoad(o);else if(o.kind==='car')drawCar(o);
+    else if(o.kind==='person')drawPerson(o);else if(o.kind==='sign')drawSign(o);else drawEnv(o);
+  });
+  if(selected&&objects.includes(selected)){
+    const d=DEFS[selected.type];ctx.save();ctx.translate(selected.x,selected.y);ctx.rotate(rad(selected.angle));
+    ctx.strokeStyle='#f59e0b';ctx.lineWidth=3;ctx.setLineDash([8,6]);
+    ctx.strokeRect(-d.w/2-7,-d.h/2-7,d.w+14,d.h+14);ctx.setLineDash([]);
+    ctx.strokeStyle='#fff';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(d.w/2+26,0);ctx.stroke();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(d.w/2+36,0);ctx.lineTo(d.w/2+22,-6);ctx.lineTo(d.w/2+22,6);ctx.closePath();ctx.fill();
+    ctx.restore();
+  }
+  if(placing&&mouse.x>0){
+    ctx.save();ctx.globalAlpha=.55;
+    const ghost={id:9999,type:placing,kind:DEFS[placing].kind,x:mouse.x,y:mouse.y,angle:0,speed:DEFS[placing].speed||0,curSpeed:0,color:DEFS[placing].color,student:false,phase:0};
+    if(ghost.kind==='road')drawRoad(ghost);else if(ghost.kind==='car')drawCar(ghost);
+    else if(ghost.kind==='person')drawPerson(ghost);else if(ghost.kind==='sign')drawSign(ghost);else drawEnv(ghost);
+    ctx.restore();
+  }
+}
+
+/* ---------- Tanlangan narsa paneli ---------- */
+function renderSel(){
+  const p=$('selPanel');
+  if(!selected||!objects.includes(selected)){p.style.display='none';p.innerHTML='';return;}
+  const o=selected,d=DEFS[o.type];
+  let html='<b>'+d.icon+' '+d.name+(o.student?' ⭐':'')+'</b>';
+  html+='<button class="tbtn" data-act="rotL">⟲ 15°</button><button class="tbtn" data-act="rotR">⟳ 15°</button>';
+  html+='<button class="tbtn" data-act="rot90">90° burish</button>';
+  if(o.kind==='car'||o.kind==='person')
+    html+='<label>Tezlik <input type="range" id="selSpeed" min="0" max="'+(o.kind==='car'?60:12)+'" value="'+o.speed+'"> <b id="selSpeedV">'+o.speed+' mph</b></label>';
+  if(o.kind==='car')html+='<button class="tbtn'+(o.student?' on':'')+'" data-act="student">⭐ O\'quvchi qilish</button>';
+  html+='<button class="tbtn" data-act="dup">⧉ Nusxa</button><button class="tbtn danger" data-act="del">🗑 O\'chirish</button>';
+  p.innerHTML=html;p.style.display='flex';
+  p.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{
+    const a=b.dataset.act;
+    if(a==='rotL')o.angle=(o.angle-15+360)%360;
+    if(a==='rotR')o.angle=(o.angle+15)%360;
+    if(a==='rot90')o.angle=(o.angle+90)%360;
+    if(a==='student'){objects.forEach(x=>x.student=false);o.student=true;}
+    if(a==='dup'){const n=addObj(o.type,Math.min(W-40,o.x+46),Math.min(H-40,o.y+46),o.angle,{speed:o.speed,color:o.color});selected=n;}
+    if(a==='del'){objects=objects.filter(x=>x!==o);selected=null;ensureStudent();}
+    save();renderSel();draw();
+  });
+  const sl=$('selSpeed');
+  if(sl)sl.oninput=()=>{o.speed=parseInt(sl.value,10);$('selSpeedV').textContent=o.speed+' mph';save();};
+}
+
+/* ---------- Maydon bilan ishlash ---------- */
+function toWorld(e){const r=cv.getBoundingClientRect();
+  return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};}
+function hitTest(p){
+  const order={car:4,person:3,sign:2,env:1,road:0};
+  const sorted=[...objects].sort((a,b)=>order[b.kind]-order[a.kind]);
+  for(const o of sorted)if(pointInObj(p.x,p.y,o,o.kind==='person'||o.kind==='sign'?14:4))return o;
+  return null;
+}
+cv.addEventListener('pointerdown',e=>{
+  const p=toWorld(e);mouse=p;
+  if(placing){
+    const o=addObj(placing,Math.round(p.x),Math.round(p.y),0);
+    ensureStudent();selected=o;
+    if(!e.shiftKey){placing=null;renderPalette();}
+    save();renderSel();draw();return;
+  }
+  const hit=hitTest(p);selected=hit;
+  if(hit)dragging={o:hit,dx:hit.x-p.x,dy:hit.y-p.y};
+  renderSel();draw();
+});
+cv.addEventListener('pointermove',e=>{
+  const p=toWorld(e);mouse=p;
+  if(dragging){dragging.o.x=Math.max(16,Math.min(W-16,p.x+dragging.dx));
+    dragging.o.y=Math.max(16,Math.min(H-16,p.y+dragging.dy));draw();}
+  else if(placing)draw();
+});
+window.addEventListener('pointerup',()=>{if(dragging){dragging=null;save();}});
+cv.addEventListener('pointerleave',()=>{mouse={x:-99,y:-99};if(placing)draw();});
+
+/* ---------- Tugmalar ---------- */
+function setRunning(v){
+  running=v;lastTs=null;
+  $('btnSim').textContent=running?'⏸ To\'xtatish':'▶ Simulyatsiya';
+  if(running)requestAnimationFrame(loop);else draw();
+}
+function loop(ts){
+  if(!running)return;
+  if(lastTs===null)lastTs=ts;
+  const dt=Math.min(.05,(ts-lastTs)/1000);lastTs=ts;
+  step(dt);draw();
+  requestAnimationFrame(loop);
+}
+$('btnSim').onclick=()=>setRunning(!running);
+$('btnResetReport').onclick=()=>{resetReport();simTime=0;objects.forEach(o=>{o.curSpeed=0;o.stopDone=false;});updateReport();draw();};
+$('btnClear').onclick=()=>{if(confirm('Maydondagi hamma narsa o\'chirilsinmi?')){objects=[];selected=null;resetReport();simTime=0;save();renderSel();draw();}};
+$('btnManual').onclick=()=>{manual=!manual;$('btnManual').classList.toggle('on',manual);
+  $('drivePad').style.display=manual?'flex':'none';
+  if(manual&&!running)setRunning(true);};
+$('btnOnlyStudent').onclick=()=>{onlyStudent=!onlyStudent;$('btnOnlyStudent').classList.toggle('on',onlyStudent);};
+$('btnObey').onclick=()=>{obey=!obey;$('btnObey').classList.toggle('on',obey);};
+$('btnSound').onclick=()=>{soundOn=!soundOn;$('btnSound').classList.toggle('on',soundOn);};
+$('btnCopy').onclick=()=>{
+  const tk=violations.reduce((s,v)=>s+v.ticket,0),pt=violations.reduce((s,v)=>s+v.point,0);
+  let txt='DSS — Driving School Simulator hisoboti\nVaqt: '+fmtTime(simTime)+'\nTicket jami: $'+tk+' · Point: '+pt+' · Qoidabuzarlik: '+violations.length+'\n';
+  [...violations].reverse().forEach((v,i)=>{txt+=(i+1)+'. ['+fmtTime(v.time)+'] '+v.rule+' — $'+v.ticket+', '+v.point+' point ('+v.car+')\n   '+v.why+'\n';});
+  if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>{$('btnCopy').textContent='✅ Nusxalandi';setTimeout(()=>$('btnCopy').textContent='📋 Hisobotni nusxalash',1600);});
+};
+/* Pedallar */
+[['padGas','gas'],['padBrake','brake'],['padLeft','left'],['padRight','right']].forEach(([id,k])=>{
+  const el=$(id);
+  el.addEventListener('pointerdown',e=>{e.preventDefault();pad[k]=true;});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>pad[k]=false));
+});
+/* Klaviatura */
+window.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if(k==='arrowup'||k==='w'){keys.gas=true;e.preventDefault();}
+  if(k==='arrowdown'||k==='s'){keys.brake=true;e.preventDefault();}
+  if(k==='arrowleft'||k==='a'){keys.left=true;e.preventDefault();}
+  if(k==='arrowright'||k==='d'){keys.right=true;e.preventDefault();}
+  if(k===' '){e.preventDefault();setRunning(!running);}
+  if(k==='escape'){placing=null;selected=null;renderPalette();renderSel();draw();}
+  if(selected&&(k==='delete'||k==='backspace')){objects=objects.filter(x=>x!==selected);selected=null;ensureStudent();save();renderSel();draw();}
+  if(selected&&k==='r'){selected.angle=(selected.angle+(e.shiftKey?-15:15)+360)%360;save();draw();}
+});
+window.addEventListener('keyup',e=>{
+  const k=e.key.toLowerCase();
+  if(k==='arrowup'||k==='w')keys.gas=false;
+  if(k==='arrowdown'||k==='s')keys.brake=false;
+  if(k==='arrowleft'||k==='a')keys.left=false;
+  if(k==='arrowright'||k==='d')keys.right=false;
+});
+
+/* ---------- Boshlash ---------- */
+renderCats();renderPalette();
+if(!loadSaved())loadScene('scene_light');else{draw();updateReport();}
+renderSel();
+</script>
+</body>
+</html>

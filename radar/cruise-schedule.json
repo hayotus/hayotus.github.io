@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-15",
+  "updated": "2026-12-21",
   "source": "CruiseMapper + official schedule",
   "cruise1": [
     {
@@ -53,14 +53,6 @@
     }
   ],
   "cruise2": [
-    {
-      "d": "2026-12-19",
-      "ship": "Queen Mary 2",
-      "arr": "",
-      "dep": "",
-      "depDay": true,
-      "cabins": 1363
-    },
     {
       "d": "2027-01-02",
       "ship": "Queen Mary 2",

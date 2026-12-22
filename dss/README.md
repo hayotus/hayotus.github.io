@@ -22,8 +22,11 @@ Jonli manzil: https://hayotus.github.io/dss/
 ## Qanday ishlatiladi
 
 1. Kategoriyani tanlang, narsani bosing, keyin maydonni bosing — qo'yiladi.
-2. Qo'yilgan narsani sudrab joyini o'zgartiring; tanlanganda burish,
-   tezlik, nusxa va o'chirish tugmalari chiqadi.
+2. Qo'yilgan narsani sudrab joyini o'zgartiring; tanlanganda burish va
+   o'chirish tugmalari chiqadi. Yo'l tanlanganda **➖ Kichkina / ➕ Katta**
+   bilan o'lchami o'zgaradi. Yo'l boshqa yo'l yoniga qo'yilsa
+   **yopishib qoladi** va birga harakatlanadi; ajratish uchun yo'lni
+   **bosib turing** (yoki 🔓 Ajratish tugmasi), keyin sudrang.
 3. **▶ Simulyatsiya** — mashinalar va odamlar harakatlanadi.
    ⭐ o'quvchi mashinasi; ticket va point shunga hisoblanadi
    ("Faqat o'quvchi" tugmasi bilan o'chiriladi).
@@ -44,4 +47,4 @@ yo'ldan tashqari haydash, konus/to'siqqa urilish.
 Ticket summalari va pointlar — New York qoidalariga yaqin **taxminiy**
 o'quv qiymatlari.
 
-Versiya: v0.2 — sodda variant (2026-12-21)
+Versiya: v0.3 (2026-12-21)

@@ -80,7 +80,7 @@
 <body>
 <header>
   <div class="logo">🚦</div>
-  <h1>Driving School Simulator<small>DSS · v0.2</small></h1>
+  <h1>Driving School Simulator<small>DSS · v0.3</small></h1>
   <div class="spacer"></div>
   <button class="hbtn primary" id="btnSim" style="font-size:17px;padding:12px 22px">▶ Boshlash</button>
 </header>
@@ -91,7 +91,7 @@
     <nav id="cats"></nav>
     <div id="paletteTitle"></div>
     <div id="palette"></div>
-    <div id="hint">Narsani tanlang → maydonni bosing → <b>▶ Boshlash</b>.<br>⭐ o'quvchi mashinasi: ticket va point shunga yoziladi.</div>
+    <div id="hint">Narsani tanlang → maydonni bosing → <b>▶ Boshlash</b>.<br>Yo'l yoniga qo'ysangiz <b>yopishadi</b>. Ajratish: yo'lni <b>bosib turing</b>, keyin sudrang.</div>
   </aside>
 
   <!-- MARKAZ: maydon -->
@@ -154,7 +154,7 @@ const DEFS={
   bike:     {cat:'transport',kind:'car',name:'Velosiped',icon:'🚲',w:36,h:14,speed:9,color:'#16a34a'},
   ambulance:{cat:'transport',kind:'car',name:'Tez yordam',icon:'🚑',w:72,h:32,speed:30,color:'#ffffff'},
   police:   {cat:'transport',kind:'car',name:'Politsiya',icon:'🚓',w:58,h:29,speed:28,color:'#111827'},
-  road:     {cat:'roads',kind:'road',name:"To'g'ri yo'l",icon:'🛣',w:300,h:88},
+  road:     {cat:'roads',kind:'road',name:"Yo'l",icon:'🛣',w:300,h:88},
   roadLong: {cat:'roads',kind:'road',name:'Yo\'l',icon:'➖',w:1160,h:88},
   inter:    {cat:'roads',kind:'road',name:'Chorraha (4 tomon)',icon:'✚',w:190,h:190},
   tjunc:    {cat:'roads',kind:'road',name:'T-chorraha',icon:'⊤',w:220,h:150},
@@ -209,7 +209,7 @@ function fmtTime(s){const m=Math.floor(s/60),ss=Math.floor(s%60);return String(m
 function addObj(type,x,y,angle,extra){
   const d=DEFS[type];if(!d)return null;
   const o=Object.assign({id:nextId++,type,kind:d.kind,x,y,angle:angle||0,
-    speed:d.speed||0,curSpeed:0,color:d.color||null,student:false,phase:Math.random()*6.28,stopDone:false},extra||{});
+    speed:d.speed||0,curSpeed:0,color:d.color||null,student:false,phase:Math.random()*6.28,stopDone:false,scale:1},extra||{});
   objects.push(o);return o;
 }
 function studentCar(){return objects.find(o=>o.kind==='car'&&o.student)||null;}
@@ -232,7 +232,7 @@ function renderPalette(){
     return;
   }
   const PALETTE={transport:['car','taxi','bus','truck','bike'],
-    roads:['roadLong','inter','crosswalk','parking'],
+    roads:['road','inter','crosswalk','parking'],
     signs:['light','stop','speed25','school','noparking'],
     people:['person','child']};
   const items=PALETTE[activeCat]||Object.keys(DEFS).filter(k=>DEFS[k].cat===activeCat);
@@ -324,10 +324,10 @@ function updateReport(){
 }
 
 /* ---------- Geometria ---------- */
-function corners(o){const d=DEFS[o.type],hw=d.w/2,hh=d.h/2,c=Math.cos(rad(o.angle)),s=Math.sin(rad(o.angle));
+function corners(o){const d=DEFS[o.type],sc=o.scale||1,hw=d.w*sc/2,hh=d.h*sc/2,c=Math.cos(rad(o.angle)),s=Math.sin(rad(o.angle));
   return [[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map(p=>({x:o.x+p[0]*c-p[1]*s,y:o.y+p[0]*s+p[1]*c}));}
 function pointInObj(px,py,o,pad){const d=DEFS[o.type],dx=px-o.x,dy=py-o.y,c=Math.cos(rad(-o.angle)),s=Math.sin(rad(-o.angle));
-  const lx=dx*c-dy*s,ly=dx*s+dy*c;return Math.abs(lx)<=d.w/2+(pad||0)&&Math.abs(ly)<=d.h/2+(pad||0);}
+  const lx=dx*c-dy*s,ly=dx*s+dy*c,sc=o.scale||1;return Math.abs(lx)<=d.w*sc/2+(pad||0)&&Math.abs(ly)<=d.h*sc/2+(pad||0);}
 function obbHit(a,b){
   const pa=corners(a),pb=corners(b);
   const axes=[];[pa,pb].forEach(p=>{for(let i=0;i<2;i++){const e={x:p[i+1].x-p[i].x,y:p[i+1].y-p[i].y};axes.push({x:-e.y,y:e.x});}});
@@ -336,6 +336,39 @@ function obbHit(a,b){
     const A=proj(pa),B=proj(pb);
     if(Math.max.apply(null,A)<Math.min.apply(null,B)||Math.max.apply(null,B)<Math.min.apply(null,A))return false;}
   return true;
+}
+/* ---- Yo'llar yopishishi ---- */
+function effSize(o){const d=DEFS[o.type],sc=o.scale||1;let w=d.w*sc,h=d.h*sc;
+  if(Math.abs(((o.angle%180)+180)%180-90)<1){const t=w;w=h;h=t;}return{w,h};}
+/* (x,y) ni yaqin yo'lga yopishtirish: chetma-chet yoki markazga */
+function snapRoadPos(o,x,y){
+  if(o.kind!=='road')return{x,y,snapped:false};
+  const a=effSize(o);let bx=x,by=y,snapped=false;const TH=34;
+  for(const r of objects){
+    if(r===o||r.kind!=='road')continue;
+    const b=effSize(r);
+    const candX=[r.x+(a.w+b.w)/2,r.x-(a.w+b.w)/2,r.x];
+    const candY=[r.y+(a.h+b.h)/2,r.y-(a.h+b.h)/2,r.y];
+    for(const cx of candX)if(Math.abs(x-cx)<TH&&Math.abs(y-r.y)<(a.h+b.h)/2+TH){bx=cx;snapped=true;}
+    for(const cy of candY)if(Math.abs(y-cy)<TH&&Math.abs(x-r.x)<(a.w+b.w)/2+TH){by=cy;snapped=true;}
+  }
+  return{x:bx,y:by,snapped};
+}
+function roadsTouch(a,b){
+  const A=effSize(a),B=effSize(b),dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y);
+  const touchX=Math.abs(dx-(A.w+B.w)/2)<7&&dy<(A.h+B.h)/2-4;
+  const touchY=Math.abs(dy-(A.h+B.h)/2)<7&&dx<(A.w+B.w)/2-4;
+  const overlap=dx<(A.w+B.w)/2-10&&dy<(A.h+B.h)/2-10;
+  return touchX||touchY||overlap;
+}
+/* Yopishgan yo'llar guruhi (birga harakatlanadi) */
+function connectedRoads(start){
+  if(start.kind!=='road')return[start];
+  const group=[start],seen=new Set([start.id]);
+  for(let i=0;i<group.length;i++)
+    for(const r of objects)
+      if(r.kind==='road'&&!seen.has(r.id)&&roadsTouch(group[i],r)){seen.add(r.id);group.push(r);}
+  return group;
 }
 function lightState(o){const t=(simTime+o.id*0)%14;return t<6?'green':(t<8?'yellow':'red');}
 function aheadPoint(o,d){return{x:o.x+Math.cos(rad(o.angle))*d,y:o.y+Math.sin(rad(o.angle))*d};}
@@ -490,7 +523,7 @@ function checkViolations(){
 /* ---------- Chizish ---------- */
 function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 function drawRoad(o){
-  const d=DEFS[o.type];ctx.save();ctx.translate(o.x,o.y);ctx.rotate(rad(o.angle));
+  const d=DEFS[o.type];ctx.save();ctx.translate(o.x,o.y);ctx.rotate(rad(o.angle));ctx.scale(o.scale||1,o.scale||1);
   if(o.type==='sidewalk'){ctx.fillStyle='#cbd5e1';ctx.fillRect(-d.w/2,-d.h/2,d.w,d.h);
     ctx.strokeStyle='#94a3b8';for(let x=-d.w/2;x<d.w/2;x+=40){ctx.beginPath();ctx.moveTo(x,-d.h/2);ctx.lineTo(x,d.h/2);ctx.stroke();}ctx.restore();return;}
   ctx.fillStyle='#3f4756';ctx.fillRect(-d.w/2,-d.h/2,d.w,d.h);
@@ -638,16 +671,19 @@ function draw(){
     else if(o.kind==='person')drawPerson(o);else if(o.kind==='sign')drawSign(o);else drawEnv(o);
   });
   if(selected&&objects.includes(selected)){
-    const d=DEFS[selected.type];ctx.save();ctx.translate(selected.x,selected.y);ctx.rotate(rad(selected.angle));
-    ctx.strokeStyle='#f59e0b';ctx.lineWidth=3;ctx.setLineDash([8,6]);
-    ctx.strokeRect(-d.w/2-7,-d.h/2-7,d.w+14,d.h+14);ctx.setLineDash([]);
-    ctx.strokeStyle='#fff';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(d.w/2+26,0);ctx.stroke();
-    ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(d.w/2+36,0);ctx.lineTo(d.w/2+22,-6);ctx.lineTo(d.w/2+22,6);ctx.closePath();ctx.fill();
+    const d=DEFS[selected.type],sc=selected.scale||1;ctx.save();ctx.translate(selected.x,selected.y);ctx.rotate(rad(selected.angle));
+    ctx.strokeStyle=selected.detachedMode?'#ef4444':'#f59e0b';ctx.lineWidth=3;ctx.setLineDash([8,6]);
+    ctx.strokeRect(-d.w*sc/2-7,-d.h*sc/2-7,d.w*sc+14,d.h*sc+14);ctx.setLineDash([]);
+    ctx.strokeStyle='#fff';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(d.w*sc/2+26,0);ctx.stroke();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(d.w*sc/2+36,0);ctx.lineTo(d.w*sc/2+22,-6);ctx.lineTo(d.w*sc/2+22,6);ctx.closePath();ctx.fill();
     ctx.restore();
   }
   if(placing&&mouse.x>0){
     ctx.save();ctx.globalAlpha=.55;
-    const ghost={id:9999,type:placing,kind:DEFS[placing].kind,x:mouse.x,y:mouse.y,angle:0,speed:DEFS[placing].speed||0,curSpeed:0,color:DEFS[placing].color,student:false,phase:0};
+    const ghost={id:9999,type:placing,kind:DEFS[placing].kind,x:mouse.x,y:mouse.y,angle:0,speed:DEFS[placing].speed||0,curSpeed:0,color:DEFS[placing].color,student:false,phase:0,scale:1};
+    if(ghost.kind==='road'){const sp=snapRoadPos(ghost,mouse.x,mouse.y);ghost.x=sp.x;ghost.y=sp.y;
+      if(sp.snapped){ctx.globalAlpha=1;ctx.strokeStyle='#22c55e';ctx.lineWidth=4;
+        const gs=effSize(ghost);ctx.strokeRect(ghost.x-gs.w/2-4,ghost.y-gs.h/2-4,gs.w+8,gs.h+8);ctx.globalAlpha=.55;}}
     if(ghost.kind==='road')drawRoad(ghost);else if(ghost.kind==='car')drawCar(ghost);
     else if(ghost.kind==='person')drawPerson(ghost);else if(ghost.kind==='sign')drawSign(ghost);else drawEnv(ghost);
     ctx.restore();
@@ -661,6 +697,12 @@ function renderSel(){
   const o=selected,d=DEFS[o.type];
   let html='<b>'+d.icon+' '+d.name+(o.student?' ⭐':'')+'</b>';
   html+='<button class="tbtn" data-act="rotL">⟲ 15°</button><button class="tbtn" data-act="rotR">⟳ 15°</button>';
+  if(o.kind==='road'){
+    html+='<button class="tbtn" data-act="smaller">➖ Kichkina</button>';
+    html+='<b>'+Math.round((o.scale||1)*100)+'%</b>';
+    html+='<button class="tbtn" data-act="bigger">➕ Katta</button>';
+    html+='<button class="tbtn'+(o.detachedMode?' on':'')+'" data-act="detach">🔓 Ajratish</button>';
+  }
   if(o.kind==='car'||o.kind==='person')
     html+='<label>Tezlik <input type="range" id="selSpeed" min="0" max="'+(o.kind==='car'?60:12)+'" value="'+o.speed+'"> <b id="selSpeedV">'+o.speed+' mph</b></label>';
   html+='<button class="tbtn danger" data-act="del">🗑 O\'chirish</button>';
@@ -672,6 +714,9 @@ function renderSel(){
     if(a==='rot90')o.angle=(o.angle+90)%360;
     if(a==='student'){objects.forEach(x=>x.student=false);o.student=true;}
     if(a==='dup'){const n=addObj(o.type,Math.min(W-40,o.x+46),Math.min(H-40,o.y+46),o.angle,{speed:o.speed,color:o.color});selected=n;}
+    if(a==='smaller')o.scale=Math.max(.4,Math.round(((o.scale||1)-.2)*10)/10);
+    if(a==='bigger')o.scale=Math.min(2.6,Math.round(((o.scale||1)+.2)*10)/10);
+    if(a==='detach')o.detachedMode=!o.detachedMode;
     if(a==='del'){objects=objects.filter(x=>x!==o);selected=null;ensureStudent();}
     save();renderSel();draw();
   });
@@ -691,22 +736,62 @@ function hitTest(p){
 cv.addEventListener('pointerdown',e=>{
   const p=toWorld(e);mouse=p;
   if(placing){
-    const o=addObj(placing,Math.round(p.x),Math.round(p.y),0);
+    let px=Math.round(p.x),py=Math.round(p.y);
+    if(DEFS[placing].kind==='road'){
+      const tmp={id:-1,type:placing,kind:'road',x:px,y:py,angle:0,scale:1};
+      const sp=snapRoadPos(tmp,px,py);px=Math.round(sp.x);py=Math.round(sp.y);
+    }
+    const o=addObj(placing,px,py,0);
     ensureStudent();selected=o;
     if(!e.shiftKey){placing=null;renderPalette();}
     save();renderSel();draw();return;
   }
   const hit=hitTest(p);selected=hit;
-  if(hit)dragging={o:hit,dx:hit.x-p.x,dy:hit.y-p.y};
+  if(hit){
+    const detached=!!hit.detachedMode;
+    const group=detached?[hit]:connectedRoads(hit);
+    dragging={o:hit,dx:hit.x-p.x,dy:hit.y-p.y,detached,moved:false,
+      startX:p.x,startY:p.y,group:group.map(g=>({o:g,x:g.x,y:g.y})),longTimer:null};
+    /* Bosib turilsa — ajratiladi */
+    if(hit.kind==='road'&&!detached){
+      dragging.longTimer=setTimeout(()=>{
+        if(!dragging||dragging.moved)return;
+        dragging.detached=true;hit.detachedMode=true;
+        dragging.group=[{o:hit,x:hit.x,y:hit.y}];
+        if(navigator.vibrate)navigator.vibrate(60);
+        renderSel();draw();
+      },550);
+    }
+  }
   renderSel();draw();
 });
 cv.addEventListener('pointermove',e=>{
   const p=toWorld(e);mouse=p;
-  if(dragging){dragging.o.x=Math.max(16,Math.min(W-16,p.x+dragging.dx));
-    dragging.o.y=Math.max(16,Math.min(H-16,p.y+dragging.dy));draw();}
+  if(dragging){
+    const d=dragging;
+    if(Math.hypot(p.x-d.startX,p.y-d.startY)>10){
+      d.moved=true;
+      if(d.longTimer){clearTimeout(d.longTimer);d.longTimer=null;}
+    }
+    let nx=Math.max(16,Math.min(W-16,p.x+d.dx));
+    let ny=Math.max(16,Math.min(H-16,p.y+d.dy));
+    if(d.o.kind==='road'&&!d.detached){
+      const sp=snapRoadPos(d.o,nx,ny);nx=sp.x;ny=sp.y;
+    }
+    const base=d.group.find(g=>g.o===d.o);
+    const ddx=nx-base.x,ddy=ny-base.y;
+    for(const g of d.group){g.o.x=g.x+ddx;g.o.y=g.y+ddy;}
+    draw();
+  }
   else if(placing)draw();
 });
-window.addEventListener('pointerup',()=>{if(dragging){dragging=null;save();}});
+window.addEventListener('pointerup',()=>{
+  if(dragging){
+    if(dragging.longTimer)clearTimeout(dragging.longTimer);
+    if(dragging.detached&&dragging.o)dragging.o.detachedMode=false;
+    dragging=null;save();renderSel();draw();
+  }
+});
 cv.addEventListener('pointerleave',()=>{mouse={x:-99,y:-99};if(placing)draw();});
 
 /* ---------- Tugmalar ---------- */

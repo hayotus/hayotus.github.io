@@ -16,6 +16,11 @@ Jonli manzil: https://hayotus.github.io/dss/
   maktab zonasi, kirish taqiqlangan, bir tomonlama, parking taqiqlangan,
   piyoda o'tishi belgisi
 - **🚶 Odamlar** — piyoda, bola, maktab nazoratchisi, yuguruvchi
+- **🏆 Top 20 NY** — New York shahridagi eng ko'p uchraydigan
+  20 ta qoidabuzarlikning tayyor shablonlari (maktab zonasi kamerasi,
+  street cleaning, meter, no standing, qizil chiroq kamerasi, gidrant,
+  double parking, telefon, tezlik, STOP va boshqalar). Shablon
+  tanlanadi, ▶ Boshlash bosiladi — ticket va point yoziladi.
 - **🎬 Sahnalar** — svetofor va piyoda, chorrahada STOP,
   maktab zonasi, avtoturargoh, bo'sh maydon
 
@@ -47,4 +52,4 @@ yo'ldan tashqari haydash, konus/to'siqqa urilish.
 Ticket summalari va pointlar — New York qoidalariga yaqin **taxminiy**
 o'quv qiymatlari.
 
-Versiya: v0.3 (2026-12-21)
+Versiya: v0.4 (2026-12-21)

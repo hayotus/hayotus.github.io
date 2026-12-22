@@ -29,6 +29,7 @@
   .item .ic{display:block;font-size:30px;margin-bottom:3px}
   .item.active{background:#f59e0b;color:#231600;border-color:#f59e0b}
   .item:active{transform:scale(.96)}
+  .item.wide{grid-column:1/-1;text-align:left;padding:10px 12px}
   #hint{padding:8px 12px;font-size:12px;color:#93b4dd;border-top:1px solid #24365c;line-height:1.45}
   /* Markaz */
   #center{flex:1;min-width:0;padding:10px;display:flex;flex-direction:column;gap:8px;background:#0b1220}
@@ -80,7 +81,7 @@
 <body>
 <header>
   <div class="logo">🚦</div>
-  <h1>Driving School Simulator<small>DSS · v0.3</small></h1>
+  <h1>Driving School Simulator<small>DSS · v0.4</small></h1>
   <div class="spacer"></div>
   <button class="hbtn primary" id="btnSim" style="font-size:17px;padding:12px 22px">▶ Boshlash</button>
 </header>
@@ -141,6 +142,7 @@ const CATS=[
   {id:'roads',name:"🛣 Yo'llar"},
   {id:'signs',name:'🚦 Transport belgilari'},
   {id:'people',name:'🚶 Odamlar'},
+  {id:'top20',name:'🏆 Top 20 NY'},
   {id:'scenes',name:'🎬 Sahnalar'},
 ];
 /* kind: car | person | road | sign | env */
@@ -183,6 +185,12 @@ const DEFS={
   cone:     {cat:'env',kind:'env',name:'Konus',icon:'🚧',w:20,h:20},
   barrier:  {cat:'env',kind:'env',name:"To'siq",icon:'🚧',w:90,h:14},
   bush:     {cat:'env',kind:'env',name:'Buta',icon:'🌿',w:44,h:34},
+  hydrant:  {cat:'env',kind:'env',name:'Gidrant',icon:'🚒',w:24,h:32},
+  nostanding:{cat:'signs',kind:'sign',name:'No Standing',icon:'🚫',w:52,h:52},
+  cleaning: {cat:'signs',kind:'sign',name:'Street Cleaning',icon:'🧹',w:52,h:52},
+  meter:    {cat:'signs',kind:'sign',name:'Meter',icon:'🅿',w:30,h:52},
+  busstop:  {cat:'signs',kind:'sign',name:'Bus Stop',icon:'🚏',w:52,h:52},
+  camera:   {cat:'signs',kind:'sign',name:'Kamera',icon:'📸',w:44,h:44},
 };
 const SCENES=[
   {id:'scene_light',name:'Svetofor va piyoda',icon:'🚦'},
@@ -198,6 +206,7 @@ let activeCat='transport',placing=null,selected=null,dragging=null,mouse={x:-99,
 let manual=false,onlyStudent=true,obey=false,soundOn=true;
 let keys={},pad={gas:false,brake:false,left:false,right:false};
 let cooldowns={}; // rule|carId|extra -> simTime
+let templateInfo=null,pendingTemplate=null,templateSuppress=new Set();
 let stopTimers={};
 
 const $=id=>document.getElementById(id);
@@ -226,6 +235,11 @@ function renderCats(){
 function renderPalette(){
   const cat=CATS.find(c=>c.id===activeCat);
   $('paletteTitle').textContent=cat?cat.name.replace(/^\S+\s/,''):'';
+  if(activeCat==='top20'){
+    $('palette').innerHTML=TEMPLATES.map((t,i)=>'<button class="item wide" data-template="'+t.id+'">'+(i+1)+'. '+t.icon+' '+t.name+'<br><span style="color:#fbbf24">$'+t.ticket+'</span> · '+t.point+' point</button>').join('');
+    document.querySelectorAll('[data-template]').forEach(b=>b.onclick=()=>loadTemplate(b.dataset.template));
+    return;
+  }
   if(activeCat==='scenes'){
     $('palette').innerHTML=SCENES.map(s=>'<button class="item" data-scene="'+s.id+'"><span class="ic">'+s.icon+'</span>'+s.name+'</button>').join('');
     document.querySelectorAll('[data-scene]').forEach(b=>b.onclick=()=>loadScene(b.dataset.scene));
@@ -242,9 +256,120 @@ function renderPalette(){
   });
 }
 
+
+/* ---------- NY Top 20 qoidabuzarlik shablonlari ---------- */
+function tplStreet(){addObj('roadLong',600,430,0);addObj('sidewalk',600,362,0);addObj('sidewalk',600,498,0);
+  addObj('building',300,190,0);addObj('tree',980,190,0);addObj('tree',180,640,0);}
+function tplParked(signType,label){
+  tplStreet();
+  if(signType)addObj(signType,600,338,0);
+  addObj('car',410,408,0,{speed:0,color:'#94a3b8'});
+  addObj('car',790,408,0,{speed:0,color:'#0f766e'});
+  const st=addObj('car',600,408,0,{speed:0});st.student=true;if(label)st.label=label;
+  return st;
+}
+function tplDriving(speed,label){
+  tplStreet();addObj('speed25',330,350,0);
+  const st=addObj('car',180,452,0,{speed:speed,curSpeed:speed});st.student=true;if(label)st.label=label;
+  addObj('taxi',1020,408,180,{speed:18});
+  return st;
+}
+function tplIntersection(){
+  addObj('roadLong',600,400,0);addObj('roadLong',600,400,90);addObj('inter',600,400,0);
+  addObj('building',280,170,0);addObj('tree',950,620,0);
+}
+const TEMPLATES=[
+ {id:'t1',icon:'📸',name:'Maktab zonasi — kamera tezlik',ticket:50,point:0,mode:'ticket',suppress:['speed'],
+  why:'Maktab zonasi kamerasi: limitdan 10+ mph oshsa $50, point yo\'q.',
+  build(){tplStreet();addObj('school',320,350,0);addObj('camera',520,338,0);addObj('building',600,185,0);
+    const st=addObj('car',170,452,0,{speed:33});st.student=true;
+    addObj('child',900,368,90,{speed:0});}},
+ {id:'t2',icon:'🧹',name:'Street Cleaning (ASP)',ticket:65,point:0,mode:'ticket',
+  why:'Ko\'cha tozalash vaqtida shu tomonda parking taqiqlangan: $65.',
+  build(){tplParked('cleaning');}},
+ {id:'t3',icon:'🅿',name:'Meter cheki qo\'yilmagan',ticket:65,point:0,mode:'ticket',
+  why:'Muni-meter cheki old oynaga qo\'yilmagan: $65 (Manhattan) / $35.',
+  build(){tplParked('meter');}},
+ {id:'t4',icon:'🚫',name:'No Standing',ticket:115,point:0,mode:'ticket',
+  why:'No Standing zonada to\'xtash ham taqiqlangan: $115.',
+  build(){tplParked('nostanding');}},
+ {id:'t5',icon:'📸',name:'Qizil chiroq — kamera',ticket:50,point:0,mode:'ticket',suppress:['red'],
+  why:'Qizil chiroq kamerasi: $50, point yo\'q (mashina egasiga keladi).',
+  build(){tplIntersection();const l=addObj('light',672,466,0);l.phaseOffset=9;addObj('camera',760,320,0);
+    const st=addObj('car',420,422,0,{speed:21});st.student=true;}},
+ {id:'t6',icon:'🚒',name:'Gidrant oldida parking',ticket:115,point:0,mode:'ticket',
+  why:'Gidrantdan 15 fut (4.5 m) ichida parking taqiqlangan: $115.',
+  build(){tplParked(null);addObj('hydrant',600,352,0);}},
+ {id:'t7',icon:'🚫',name:'No Parking (kun/soat)',ticket:65,point:0,mode:'auto',
+  why:'No Parking belgisidagi kun/soatda qo\'yilgan: $65/$60.',
+  build(){tplParked('noparking');}},
+ {id:'t8',icon:'🔍',name:'Inspection sticker muddati o\'tgan',ticket:65,point:0,mode:'ticket',
+  why:'Texnik ko\'rik (inspection) stikeri muddati o\'tgan: $65.',
+  build(){tplParked(null,'🔍');}},
+ {id:'t9',icon:'📄',name:'Registration sticker muddati o\'tgan',ticket:65,point:0,mode:'ticket',
+  why:'Ro\'yxat (registration) stikeri muddati o\'tgan: $65.',
+  build(){tplParked(null,'📄');}},
+ {id:'t10',icon:'🚗',name:'Double parking',ticket:115,point:0,mode:'ticket',
+  why:'Ikkinchi qatorda to\'xtash (double parking): $115.',
+  build(){tplStreet();
+    addObj('car',520,408,0,{speed:0,color:'#94a3b8'});addObj('car',700,408,0,{speed:0,color:'#0f766e'});
+    const st=addObj('car',610,452,0,{speed:0});st.student=true;
+    addObj('taxi',1010,452,180,{speed:0});}},
+ {id:'t11',icon:'⏰',name:'Meter muddati tugagan',ticket:65,point:0,mode:'ticket',
+  why:'Meter vaqti tugagan: $65 (Manhattan) / $35.',
+  build(){tplParked('meter','⏰');}},
+ {id:'t12',icon:'🚦',name:'Belgiga bo\'ysunmaslik (one way)',ticket:150,point:3,mode:'auto',
+  why:'Bir tomonlama yo\'lda teskari haydash — belgiga bo\'ysunmaslik.',
+  build(){tplStreet();addObj('oneway',500,350,0);
+    const st=addObj('car',900,408,180,{speed:18});st.student=true;}},
+ {id:'t13',icon:'🏎',name:'Tezlik oshirish',ticket:168,point:4,mode:'auto',
+  why:'Limit 25 mph, mashina 38 mph — tezlik oshirish.',
+  build(){tplDriving(38);}},
+ {id:'t14',icon:'🔴',name:'Qizil chiroqda o\'tish',ticket:150,point:3,mode:'auto',
+  why:'Politsiya yozsa: $150 va 3 point (kamera bo\'lsa $50, point yo\'q).',
+  build(){tplIntersection();const l=addObj('light',672,466,0);l.phaseOffset=9;
+    const st=addObj('car',420,422,0,{speed:20});st.student=true;}},
+ {id:'t15',icon:'📱',name:'Telefon ishlatish',ticket:200,point:5,mode:'ticket',
+  why:'Haydashda telefon/portativ qurilma: 5 point, jarima $200 gacha.',
+  build(){tplDriving(20,'📱');}},
+ {id:'t16',icon:'🚶',name:'Piyodaga yo\'l bermaslik',ticket:150,point:3,mode:'auto',
+  why:'Piyoda o\'tish joyida — yo\'l berish shart.',
+  build(){tplStreet();addObj('crosswalk',720,430,0);addObj('xsign',650,350,0);
+    const st=addObj('car',200,452,0,{speed:22,curSpeed:22});st.student=true;
+    addObj('person',720,340,90,{speed:2.2});}},
+ {id:'t17',icon:'🪪',name:'Litsenziyasiz haydash',ticket:200,point:0,mode:'ticket',
+  why:'Haydovchilik guvohnomasisiz haydash: jarima, point yo\'q.',
+  build(){tplDriving(20,'🪪');}},
+ {id:'t18',icon:'↩',name:'Noto\'g\'ri burilish',ticket:150,point:2,mode:'ticket',
+  why:'Chorrahada noto\'g\'ri qatordan burilish (improper turn): 2 point.',
+  build(){tplIntersection();
+    const st=addObj('car',470,422,0,{speed:14});st.student=true;st.label='↩';
+    addObj('car',622,140,90,{speed:14,color:'#b91c1c'});}},
+ {id:'t19',icon:'🛑',name:'STOP da to\'xtamaslik',ticket:150,point:3,mode:'auto',
+  why:'STOP belgisida to\'liq to\'xtash shart: $150, 3 point.',
+  build(){tplIntersection();addObj('stop',540,464,0);addObj('stop',660,336,180);
+    const st=addObj('car',210,422,0,{speed:18});st.student=true;}},
+ {id:'t20',icon:'🚌',name:'Avtobus yo\'lagi (bus lane)',ticket:115,point:0,mode:'ticket',
+  why:'Bus lane da haydash/to\'xtash: $115, kamera bo\'lsa $50 dan boshlanadi.',
+  build(){tplStreet();addObj('busstop',760,338,0);
+    addObj('bus',430,408,0,{speed:0});
+    const st=addObj('car',640,408,0,{speed:0});st.student=true;}},
+];
+function loadTemplate(id){
+  const t=TEMPLATES.find(x=>x.id===id);if(!t)return;
+  objects=[];selected=null;placing=null;resetReport();simTime=0;
+  templateSuppress=new Set(t.suppress||[]);
+  t.build();ensureStudent();
+  const idx=TEMPLATES.indexOf(t)+1;
+  templateInfo='🏆 <b>#'+idx+' '+t.name+'</b> — $'+t.ticket+' · '+t.point+' point<br>'+t.why+'<br>▶ <b>Boshlash</b> ni bosing — qoidabuzarlik yoziladi.';
+  pendingTemplate=(t.mode==='ticket')?{rule:t.name,ticket:t.ticket,point:t.point,why:t.why,at:null,done:false}:null;
+  save();renderPalette();renderSel();draw();updateReport();
+}
+
 /* ---------- Tayyor sahnalar ---------- */
 function loadScene(id){
   objects=[];selected=null;placing=null;resetReport();simTime=0;
+  templateInfo=null;pendingTemplate=null;templateSuppress=new Set();
   if(id==='scene_light'){
     addObj('roadLong',600,400,0);addObj('roadLong',600,400,90);
     addObj('inter',600,400,0);
@@ -311,7 +436,8 @@ function updateReport(){
   const tk=violations.reduce((s,v)=>s+v.ticket,0),pt=violations.reduce((s,v)=>s+v.point,0);
   $('sumTicket').textContent='$'+tk;$('sumPoint').textContent=pt;
   let g;
-  if(!violations.length)g='✅ Qoidabuzarlik yo\'q. Yaxshi haydash!';
+  if(!violations.length&&templateInfo)g=templateInfo;
+  else if(!violations.length)g='✅ Qoidabuzarlik yo\'q. Yaxshi haydash!';
   else if(pt===0)g='🟡 Kichik xato. Ticket bor, point yo\'q.';
   else if(pt<4)g='🟠 Ehtiyot bo\'ling: point yig\'ilyapti.';
   else if(pt<11)g='🔴 Jiddiy: point ko\'p. NY da 11 point — litsenziya xavf ostida.';
@@ -370,7 +496,7 @@ function connectedRoads(start){
       if(r.kind==='road'&&!seen.has(r.id)&&roadsTouch(group[i],r)){seen.add(r.id);group.push(r);}
   return group;
 }
-function lightState(o){const t=(simTime+o.id*0)%14;return t<6?'green':(t<8?'yellow':'red');}
+function lightState(o){const t=(simTime+(o.phaseOffset||0))%14;return t<6?'green':(t<8?'yellow':'red');}
 function aheadPoint(o,d){return{x:o.x+Math.cos(rad(o.angle))*d,y:o.y+Math.sin(rad(o.angle))*d};}
 /* Belgining mashinaga nisbatan joyi: f=oldinga masofa, l=yon masofa (o'ng +) */
 function signLocal(car,s){const dx=s.x-car.x,dy=s.y-car.y,c=Math.cos(rad(car.angle)),sn=Math.sin(rad(car.angle));
@@ -450,6 +576,11 @@ function step(dt){
     }
   }
   checkViolations();
+  if(pendingTemplate&&!pendingTemplate.done&&pendingTemplate.at!==null&&simTime>=pendingTemplate.at){
+    pendingTemplate.done=true;
+    const st=studentCar();
+    if(st)addViolation(pendingTemplate.rule,st,pendingTemplate.ticket,pendingTemplate.point,pendingTemplate.why);
+  }
   const sc=studentCar();
   $('speedo').textContent='⭐ '+(sc?Math.round(sc.curSpeed):0)+' mph';
   $('clock').textContent=fmtTime(simTime);
@@ -467,7 +598,7 @@ function checkViolations(){
     /* Tezlik */
     const lim=effectiveLimit(car);
     const limit=lim?lim.limit:25;
-    if(mph>limit+2&&!cooled('speed|'+car.id,7)){
+    if(mph>limit+2&&!templateSuppress.has('speed')&&!cooled('speed|'+car.id,7)){
       const over=Math.round(mph-limit);
       const point=over<=10?3:over<=20?4:over<=30?6:over<=40?8:11;
       const school=lim&&lim.sign.type==='school';
@@ -478,7 +609,7 @@ function checkViolations(){
     for(const s of signs){
       const d=dist(car,s),L=signLocal(car,s);
       const atLine=L.f>-6&&L.f<26&&Math.abs(L.l)<88&&angDiff(car.angle,s.angle)<45;
-      if(s.type==='light'&&atLine&&mph>4&&lightState(s)==='red'&&!cooled('red|'+car.id+'|'+s.id,7))
+      if(s.type==='light'&&atLine&&mph>4&&lightState(s)==='red'&&!templateSuppress.has('red')&&!cooled('red|'+car.id+'|'+s.id,7))
         addViolation('Qizil chiroqda o\'tish',car,150,3,'Svetofor qizil edi, mashina '+Math.round(mph)+' mph bilan o\'tdi.');
       if(s.type==='stop'&&atLine&&mph>4&&car.stoppedAtSign!==s.id&&!cooled('stop|'+car.id+'|'+s.id,7))
         addViolation('STOP belgisida to\'xtamaslik',car,150,3,'STOP da to\'liq to\'xtash kerak edi, tezlik '+Math.round(mph)+' mph.');
@@ -490,7 +621,7 @@ function checkViolations(){
         addViolation('Kirish taqiqlangan joyga kirish',car,150,3,'Do Not Enter belgisi bor edi.');
       if(s.type==='oneway'&&d<70&&mph>3&&angDiff(car.angle,s.angle)>120&&!cooled('oneway|'+car.id+'|'+s.id,7))
         addViolation('Bir tomonlama yo\'lda teskari haydash',car,150,3,'Mashina oqimga qarshi ketdi.');
-      if(s.type==='noparking'&&d<72&&mph<1&&!cooled('nopark|'+car.id+'|'+s.id,15))
+      if(s.type==='noparking'&&d<72&&mph<1&&!templateSuppress.has('nopark')&&!cooled('nopark|'+car.id+'|'+s.id,15))
         addViolation('Parking taqiqlangan joyda to\'xtash',car,65,0,'No Parking belgisi yonida to\'xtab turibdi.');
     }
     /* Piyoda */
@@ -577,6 +708,7 @@ function drawCar(o){
   ctx.fillStyle='#ef4444';ctx.fillRect(-d.w/2,-d.h/2+3,3,5);ctx.fillRect(-d.w/2,d.h/2-8,3,5);
   ctx.restore();
   if(o.student){ctx.font='18px Arial';ctx.textAlign='center';ctx.fillText('⭐',o.x,o.y-DEFS[o.type].h/2-8);}
+  if(o.label){ctx.font='26px Arial';ctx.textAlign='center';ctx.fillText(o.label,o.x,o.y-DEFS[o.type].h/2-30);}
 }
 function drawPerson(o){
   const d=DEFS[o.type];ctx.save();ctx.translate(o.x,o.y);
@@ -628,6 +760,21 @@ function drawSign(o){
     ctx.fillStyle='#111827';ctx.font='bold 26px Arial';ctx.fillText('P',0,0);
     ctx.strokeStyle='#dc2626';ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,16,0,7);ctx.stroke();
     ctx.beginPath();ctx.moveTo(-12,12);ctx.lineTo(12,-12);ctx.stroke();
+  }else if(o.type==='nostanding'||o.type==='cleaning'||o.type==='busstop'){
+    ctx.fillStyle='#fff';rr(-27,-27,54,54,4);ctx.fill();ctx.strokeStyle='#dc2626';ctx.lineWidth=3;ctx.stroke();
+    ctx.fillStyle='#dc2626';ctx.font='bold 11px Arial';
+    if(o.type==='nostanding'){ctx.fillText('NO',0,-14);ctx.fillText('STANDING',0,0);ctx.font='bold 16px Arial';ctx.fillText('🚫',0,17);}
+    else if(o.type==='cleaning'){ctx.fillText('NO PARKING',0,-14);ctx.font='bold 10px Arial';ctx.fillText('STREET',0,0);ctx.fillText('CLEANING 🧹',0,14);}
+    else{ctx.fillStyle='#1d4ed8';ctx.font='bold 13px Arial';ctx.fillText('BUS',0,-12);ctx.fillText('STOP',0,2);ctx.font='16px Arial';ctx.fillText('🚌',0,18);}
+  }else if(o.type==='meter'){
+    ctx.fillStyle='#334155';rr(-13,-30,26,34,6);ctx.fill();
+    ctx.fillStyle='#f8fafc';ctx.font='bold 15px Arial';ctx.fillText('P',0,-18);
+    ctx.fillStyle='#ef4444';ctx.font='bold 9px Arial';ctx.fillText('EXPIRED',0,-4);
+  }else if(o.type==='camera'){
+    ctx.fillStyle='#111827';rr(-20,-18,40,30,5);ctx.fill();
+    ctx.fillStyle='#f8fafc';ctx.beginPath();ctx.arc(0,-3,9,0,7);ctx.fill();
+    ctx.fillStyle='#dc2626';ctx.beginPath();ctx.arc(13,-13,4,0,7);ctx.fill();
+    ctx.fillStyle='#111827';ctx.font='bold 10px Arial';ctx.fillText('CAMERA',0,22);
   }else if(o.type==='xsign'){
     ctx.fillStyle='#facc15';ctx.save();ctx.rotate(Math.PI/4);ctx.fillRect(-16,-16,32,32);
     ctx.strokeStyle='#111827';ctx.lineWidth=2.5;ctx.strokeRect(-16,-16,32,32);ctx.restore();
@@ -653,6 +800,11 @@ function drawEnv(o){
   }else if(o.type==='cone'){
     ctx.fillStyle='#f97316';ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(10,10);ctx.lineTo(-10,10);ctx.closePath();ctx.fill();
     ctx.fillStyle='#fff';ctx.fillRect(-6,1,12,4);
+  }else if(o.type==='hydrant'){
+    ctx.fillStyle='#dc2626';rr(-8,-14,16,28,5);ctx.fill();
+    ctx.beginPath();ctx.arc(0,-14,8,Math.PI,0);ctx.fill();
+    ctx.fillRect(-14,-4,28,7);
+    ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(0,-20,4,0,7);ctx.fill();
   }else if(o.type==='barrier'){
     ctx.fillStyle='#f8fafc';ctx.fillRect(-d.w/2,-7,d.w,14);
     ctx.fillStyle='#dc2626';for(let x=-d.w/2;x<d.w/2;x+=24)ctx.fillRect(x,-7,12,14);
@@ -797,6 +949,8 @@ cv.addEventListener('pointerleave',()=>{mouse={x:-99,y:-99};if(placing)draw();})
 /* ---------- Tugmalar ---------- */
 function setRunning(v){
   running=v;lastTs=null;
+  if(running&&pendingTemplate&&!pendingTemplate.done&&pendingTemplate.at===null)
+    pendingTemplate.at=simTime+1.2;
   $('btnSim').textContent=running?'⏸ To\'xtatish':'▶ Boshlash';
   if(running)requestAnimationFrame(loop);else draw();
 }

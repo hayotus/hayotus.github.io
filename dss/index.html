@@ -21,12 +21,12 @@
   /* Chap panel */
   #left{width:218px;flex:0 0 218px;background:#111c33;border-right:1px solid #24365c;display:flex;flex-direction:column}
   #cats{display:flex;flex-direction:column;gap:6px;padding:10px}
-  .cat{border:1px solid #2b4470;background:#16263f;color:#dbeafe;border-radius:10px;padding:11px 12px;font-size:15px;font-weight:700;text-align:left;cursor:pointer}
+  .cat{border:1px solid #2b4470;background:#16263f;color:#dbeafe;border-radius:10px;padding:14px 12px;font-size:16px;font-weight:700;text-align:left;cursor:pointer}
   .cat.active{background:#2563eb;border-color:#2563eb;color:#fff}
   #paletteTitle{padding:2px 12px 6px;font-size:12px;color:#93b4dd;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
   #palette{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 10px 12px;overflow-y:auto}
-  .item{border:1px solid #2b4470;background:#1a2c4a;color:#e2e8f0;border-radius:10px;padding:9px 4px;font-size:12px;font-weight:600;cursor:pointer;text-align:center;line-height:1.25}
-  .item .ic{display:block;font-size:24px;margin-bottom:3px}
+  .item{border:1px solid #2b4470;background:#1a2c4a;color:#e2e8f0;border-radius:10px;padding:12px 4px;font-size:13px;font-weight:600;cursor:pointer;text-align:center;line-height:1.25}
+  .item .ic{display:block;font-size:30px;margin-bottom:3px}
   .item.active{background:#f59e0b;color:#231600;border-color:#f59e0b}
   .item:active{transform:scale(.96)}
   #hint{padding:8px 12px;font-size:12px;color:#93b4dd;border-top:1px solid #24365c;line-height:1.45}
@@ -50,7 +50,7 @@
   /* O'ng panel */
   #right{width:290px;flex:0 0 290px;background:#111c33;border-left:1px solid #24365c;padding:12px;overflow-y:auto}
   #right h2{margin:0 0 10px;font-size:16px;color:#fff}
-  .cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
   .card{background:#1a2c4a;border:1px solid #2b4470;border-radius:10px;padding:9px 4px;text-align:center}
   .card .v{font-size:20px;font-weight:800;color:#fff}
   .card .k{font-size:11px;color:#93b4dd;font-weight:700}
@@ -80,10 +80,9 @@
 <body>
 <header>
   <div class="logo">🚦</div>
-  <h1>Driving School Simulator<small>DSS · v0.1 · qoidabuzarlik · ticket · point</small></h1>
+  <h1>Driving School Simulator<small>DSS · v0.2</small></h1>
   <div class="spacer"></div>
-  <button class="hbtn primary" id="btnSim">▶ Simulyatsiya</button>
-  <button class="hbtn warn" id="btnResetReport">↺ Hisobotni tozalash</button>
+  <button class="hbtn primary" id="btnSim" style="font-size:17px;padding:12px 22px">▶ Boshlash</button>
 </header>
 
 <div id="layout">
@@ -92,30 +91,18 @@
     <nav id="cats"></nav>
     <div id="paletteTitle"></div>
     <div id="palette"></div>
-    <div id="hint">
-      <b>Qanday ishlatiladi:</b><br>
-      1. Kategoriyani tanlang.<br>
-      2. Narsani bosing, keyin maydonni bosing — qo'yiladi.<br>
-      3. Qo'yilgan narsani sudrab joyini o'zgartiring.<br>
-      4. <b>▶ Simulyatsiya</b> ni bosing.<br>
-      ⭐ — o'quvchi mashinasi. Ticket va point shunga hisoblanadi.<br>Belgi (STOP, svetofor) yo'nalishi mashina yo'nalishi bilan bir xil bo'lsin — tanlab ⟲⟳ bilan buriladi.
-    </div>
+    <div id="hint">Narsani tanlang → maydonni bosing → <b>▶ Boshlash</b>.<br>⭐ o'quvchi mashinasi: ticket va point shunga yoziladi.</div>
   </aside>
 
   <!-- MARKAZ: maydon -->
   <main id="center">
     <div id="toolbar">
       <button class="tbtn" id="btnManual">🕹 Qo'lda haydash</button>
-      <button class="tbtn on" id="btnOnlyStudent">⭐ Faqat o'quvchi</button>
-      <button class="tbtn" id="btnObey">✅ O'quvchi qoidaga amal qilsin</button>
-      <button class="tbtn on" id="btnSound">🔔 Ovoz</button>
-      <label>Standart limit
-        <select id="selLimit"><option>20</option><option selected>25</option><option>30</option><option>40</option></select> mph
-      </label>
+      <button class="tbtn" id="btnObey">✅ Qoidaga amal qilsin</button>
       <span id="clock" style="font-weight:800;color:#fff">00:00</span>
       <span id="speedo" style="font-weight:800;color:#fbbf24">⭐ 0 mph</span>
       <span style="flex:1"></span>
-      <button class="tbtn danger" id="btnClear">🗑 Maydonni tozalash</button>
+      <button class="tbtn danger" id="btnClear">🗑 Tozalash</button>
     </div>
     <div id="stageWrap">
       <canvas id="cv" width="1200" height="800"></canvas>
@@ -131,16 +118,14 @@
 
   <!-- O'NG: hisobot -->
   <aside id="right">
-    <h2>🧾 Hisobot</h2>
+    <h2>🧾 Hisobot <button class="tbtn" id="btnResetReport" style="float:right">↺</button></h2>
     <div class="cards">
       <div class="card ticket"><div class="v" id="sumTicket">$0</div><div class="k">TICKET JAMI</div></div>
       <div class="card point"><div class="v" id="sumPoint">0</div><div class="k">POINT</div></div>
-      <div class="card"><div class="v" id="sumCount">0</div><div class="k">QOIDABUZARLIK</div></div>
     </div>
     <div id="grade">Simulyatsiyani ishga tushiring.</div>
-    <div id="violList"><div id="emptyViol">Hali qoidabuzarlik yo'q. Yo'l, mashina, belgi va odamlarni qo'yib, ▶ Simulyatsiyani bosing.</div></div>
-    <button class="tbtn" id="btnCopy" style="margin-top:12px;width:100%">📋 Hisobotni nusxalash</button>
-    <div class="note">Ticket summalari va pointlar — New York qoidalariga yaqin <b>taxminiy</b> o'quv qiymatlari. Haqiqiy ticket sud va vaziyatga qarab o'zgaradi. NY da 18 oy ichida 11 point — litsenziya to'xtatilishi mumkin.</div>
+    <div id="violList"><div id="emptyViol">Hali qoidabuzarlik yo'q. ▶ Boshlash ni bosing.</div></div>
+    <div class="note">Ticket va point — taxminiy o'quv qiymatlari (NY).</div>
   </aside>
 </div>
 
@@ -156,8 +141,7 @@ const CATS=[
   {id:'roads',name:"🛣 Yo'llar"},
   {id:'signs',name:'🚦 Transport belgilari'},
   {id:'people',name:'🚶 Odamlar'},
-  {id:'env',name:'🏙 Muhit'},
-  {id:'scenes',name:'🎬 Tayyor sahnalar'},
+  {id:'scenes',name:'🎬 Sahnalar'},
 ];
 /* kind: car | person | road | sign | env */
 const DEFS={
@@ -171,7 +155,7 @@ const DEFS={
   ambulance:{cat:'transport',kind:'car',name:'Tez yordam',icon:'🚑',w:72,h:32,speed:30,color:'#ffffff'},
   police:   {cat:'transport',kind:'car',name:'Politsiya',icon:'🚓',w:58,h:29,speed:28,color:'#111827'},
   road:     {cat:'roads',kind:'road',name:"To'g'ri yo'l",icon:'🛣',w:300,h:88},
-  roadLong: {cat:'roads',kind:'road',name:'Uzun yo\'l',icon:'➖',w:1160,h:88},
+  roadLong: {cat:'roads',kind:'road',name:'Yo\'l',icon:'➖',w:1160,h:88},
   inter:    {cat:'roads',kind:'road',name:'Chorraha (4 tomon)',icon:'✚',w:190,h:190},
   tjunc:    {cat:'roads',kind:'road',name:'T-chorraha',icon:'⊤',w:220,h:150},
   turn:     {cat:'roads',kind:'road',name:'Burilish',icon:'↪',w:170,h:170},
@@ -247,7 +231,11 @@ function renderPalette(){
     document.querySelectorAll('[data-scene]').forEach(b=>b.onclick=()=>loadScene(b.dataset.scene));
     return;
   }
-  const items=Object.keys(DEFS).filter(k=>DEFS[k].cat===activeCat);
+  const PALETTE={transport:['car','taxi','bus','truck','bike'],
+    roads:['roadLong','inter','crosswalk','parking'],
+    signs:['light','stop','speed25','school','noparking'],
+    people:['person','child']};
+  const items=PALETTE[activeCat]||Object.keys(DEFS).filter(k=>DEFS[k].cat===activeCat);
   $('palette').innerHTML=items.map(k=>'<button class="item'+(placing===k?' active':'')+'" data-type="'+k+'"><span class="ic">'+DEFS[k].icon+'</span>'+DEFS[k].name+'</button>').join('');
   document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{
     placing=(placing===b.dataset.type)?null:b.dataset.type;selected=null;renderPalette();renderSel();draw();
@@ -321,9 +309,9 @@ function addViolation(rule,car,ticket,point,why){
 function cooled(key,sec){const t=cooldowns[key];if(t!==undefined&&simTime-t<sec)return true;cooldowns[key]=simTime;return false;}
 function updateReport(){
   const tk=violations.reduce((s,v)=>s+v.ticket,0),pt=violations.reduce((s,v)=>s+v.point,0);
-  $('sumTicket').textContent='$'+tk;$('sumPoint').textContent=pt;$('sumCount').textContent=violations.length;
+  $('sumTicket').textContent='$'+tk;$('sumPoint').textContent=pt;
   let g;
-  if(!violations.length)g='✅ Hozircha qoidabuzarlik yo\'q. Yaxshi haydash!';
+  if(!violations.length)g='✅ Qoidabuzarlik yo\'q. Yaxshi haydash!';
   else if(pt===0)g='🟡 Kichik xato. Ticket bor, point yo\'q.';
   else if(pt<4)g='🟠 Ehtiyot bo\'ling: point yig\'ilyapti.';
   else if(pt<11)g='🔴 Jiddiy: point ko\'p. NY da 11 point — litsenziya xavf ostida.';
@@ -445,7 +433,7 @@ function checkViolations(){
     const mph=car.curSpeed;
     /* Tezlik */
     const lim=effectiveLimit(car);
-    const limit=lim?lim.limit:parseInt($('selLimit').value,10);
+    const limit=lim?lim.limit:25;
     if(mph>limit+2&&!cooled('speed|'+car.id,7)){
       const over=Math.round(mph-limit);
       const point=over<=10?3:over<=20?4:over<=30?6:over<=40?8:11;
@@ -673,11 +661,9 @@ function renderSel(){
   const o=selected,d=DEFS[o.type];
   let html='<b>'+d.icon+' '+d.name+(o.student?' ⭐':'')+'</b>';
   html+='<button class="tbtn" data-act="rotL">⟲ 15°</button><button class="tbtn" data-act="rotR">⟳ 15°</button>';
-  html+='<button class="tbtn" data-act="rot90">90° burish</button>';
   if(o.kind==='car'||o.kind==='person')
     html+='<label>Tezlik <input type="range" id="selSpeed" min="0" max="'+(o.kind==='car'?60:12)+'" value="'+o.speed+'"> <b id="selSpeedV">'+o.speed+' mph</b></label>';
-  if(o.kind==='car')html+='<button class="tbtn'+(o.student?' on':'')+'" data-act="student">⭐ O\'quvchi qilish</button>';
-  html+='<button class="tbtn" data-act="dup">⧉ Nusxa</button><button class="tbtn danger" data-act="del">🗑 O\'chirish</button>';
+  html+='<button class="tbtn danger" data-act="del">🗑 O\'chirish</button>';
   p.innerHTML=html;p.style.display='flex';
   p.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{
     const a=b.dataset.act;
@@ -726,7 +712,7 @@ cv.addEventListener('pointerleave',()=>{mouse={x:-99,y:-99};if(placing)draw();})
 /* ---------- Tugmalar ---------- */
 function setRunning(v){
   running=v;lastTs=null;
-  $('btnSim').textContent=running?'⏸ To\'xtatish':'▶ Simulyatsiya';
+  $('btnSim').textContent=running?'⏸ To\'xtatish':'▶ Boshlash';
   if(running)requestAnimationFrame(loop);else draw();
 }
 function loop(ts){
@@ -742,15 +728,7 @@ $('btnClear').onclick=()=>{if(confirm('Maydondagi hamma narsa o\'chirilsinmi?'))
 $('btnManual').onclick=()=>{manual=!manual;$('btnManual').classList.toggle('on',manual);
   $('drivePad').style.display=manual?'flex':'none';
   if(manual&&!running)setRunning(true);};
-$('btnOnlyStudent').onclick=()=>{onlyStudent=!onlyStudent;$('btnOnlyStudent').classList.toggle('on',onlyStudent);};
 $('btnObey').onclick=()=>{obey=!obey;$('btnObey').classList.toggle('on',obey);};
-$('btnSound').onclick=()=>{soundOn=!soundOn;$('btnSound').classList.toggle('on',soundOn);};
-$('btnCopy').onclick=()=>{
-  const tk=violations.reduce((s,v)=>s+v.ticket,0),pt=violations.reduce((s,v)=>s+v.point,0);
-  let txt='DSS — Driving School Simulator hisoboti\nVaqt: '+fmtTime(simTime)+'\nTicket jami: $'+tk+' · Point: '+pt+' · Qoidabuzarlik: '+violations.length+'\n';
-  [...violations].reverse().forEach((v,i)=>{txt+=(i+1)+'. ['+fmtTime(v.time)+'] '+v.rule+' — $'+v.ticket+', '+v.point+' point ('+v.car+')\n   '+v.why+'\n';});
-  if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>{$('btnCopy').textContent='✅ Nusxalandi';setTimeout(()=>$('btnCopy').textContent='📋 Hisobotni nusxalash',1600);});
-};
 /* Pedallar */
 [['padGas','gas'],['padBrake','brake'],['padLeft','left'],['padRight','right']].forEach(([id,k])=>{
   const el=$(id);

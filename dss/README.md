@@ -16,8 +16,7 @@ Jonli manzil: https://hayotus.github.io/dss/
   maktab zonasi, kirish taqiqlangan, bir tomonlama, parking taqiqlangan,
   piyoda o'tishi belgisi
 - **🚶 Odamlar** — piyoda, bola, maktab nazoratchisi, yuguruvchi
-- **🏙 Muhit** — bino, uy, daraxt, konus, to'siq, buta
-- **🎬 Tayyor sahnalar** — svetofor va piyoda, chorrahada STOP,
+- **🎬 Sahnalar** — svetofor va piyoda, chorrahada STOP,
   maktab zonasi, avtoturargoh, bo'sh maydon
 
 ## Qanday ishlatiladi
@@ -45,4 +44,4 @@ yo'ldan tashqari haydash, konus/to'siqqa urilish.
 Ticket summalari va pointlar — New York qoidalariga yaqin **taxminiy**
 o'quv qiymatlari.
 
-Versiya: v0.1 (2026-12-21)
+Versiya: v0.2 — sodda variant (2026-12-21)

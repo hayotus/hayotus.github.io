@@ -1,14 +1,7 @@
 {
-  "updated": "2026-12-21",
+  "updated": "2026-12-28",
   "source": "CruiseMapper + official schedule",
   "cruise1": [
-    {
-      "d": "2026-12-23",
-      "ship": "Norwegian Bliss",
-      "arr": "07:00",
-      "dep": "16:00",
-      "cabins": 2069
-    },
     {
       "d": "2027-01-04",
       "ship": "Norwegian Bliss",
